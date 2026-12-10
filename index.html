@@ -1,1544 +1,1499 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Control Finanzas">
-  <meta name="application-name" content="Control Financiero Bimoneda">
-  <meta name="description" content="Sistema personal de control financiero bimoneda (VES/USD) sincronizado con Google Sheets.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Crect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%2310b981' stroke-width='6'/%3E%3Ctext x='50' y='65' font-family='Arial,sans-serif' font-size='50' font-weight='bold' fill='%2334d399' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230f172a'/%3E%3Crect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%2310b981' stroke-width='6'/%3E%3Ctext x='50' y='65' font-family='Arial,sans-serif' font-size='50' font-weight='bold' fill='%2334d399' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E">
-  <title>Control Financiero Bimoneda</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body {
-      padding-top: max(0.75rem, env(safe-area-inset-top));
-      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
-      padding-left: max(0.75rem, env(safe-area-inset-left));
-      padding-right: max(0.75rem, env(safe-area-inset-right));
-      -webkit-tap-highlight-color: transparent;
-    }
-    @media (max-width: 640px) {
-      input, select, button {
-        font-size: 16px !important;
-      }
-      .btn-compact {
-        font-size: 0.75rem !important;
-      }
-    }
-    @media print {
-      body { background: white !important; color: black !important; font-size: 10pt; padding: 0 !important; }
-      .no-print { display: none !important; }
-      .print-container { background: white !important; border: none !important; color: black !important; box-shadow: none !important; width: 100% !important; padding: 0 !important; }
-      table { width: 100% !important; border-collapse: collapse !important; page-break-inside: auto; }
-      tr { page-break-inside: avoid; page-break-after: auto; }
-      thead { display: table-header-group; }
-      .overflow-x-auto, .max-h-96 { max-height: none !important; overflow: visible !important; }
-      th, td { border: 1px solid #94a3b8 !important; color: #0f172a !important; padding: 5px 6px !important; }
-      th { background-color: #f1f5f9 !important; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Financiero Bimoneda</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body { background: white !important; color: black !important; font-size: 10pt; }
+            .no-print { display: none !important; }
+            .print-container { background: white !important; border: none !important; color: black !important; box-shadow: none !important; width: 100% !important; padding: 0 !important; }
+            table { width: 100% !important; border-collapse: collapse !important; page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            thead { display: table-header-group; }
+            .overflow-x-auto, .max-h-96 { max-height: none !important; overflow: visible !important; }
+            th, td { border: 1px solid #94a3b8 !important; color: #0f172a !important; padding: 5px 6px !important; }
+            th { background-color: #f1f5f9 !important; }
+        }
+    </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen md:p-8 font-sans antialiased">
+<body class="bg-slate-900 text-slate-100 min-h-screen p-3 md:p-8 font-sans">
 
-  <div class="max-w-7xl mx-auto space-y-5 md:space-y-6">
+    <div class="max-w-7xl mx-auto space-y-6">
 
-    <!-- Header y Tasa BCV -->
-    <header class="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-800 p-4 md:p-5 rounded-2xl border border-slate-700 gap-4 shadow-lg no-print">
-      <div>
-        <h1 class="text-xl md:text-2xl font-bold text-emerald-400">Control Financiero Bimoneda</h1>
-        <p class="text-slate-400 text-xs md:text-sm">Sincronizado con Google Sheets | Bancos, Tarjetas, Divisas y Reportes PDF</p>
-      </div>
-      
-      <div class="bg-slate-900/80 p-3 md:p-4 rounded-xl border border-slate-700 flex items-center gap-4 w-full md:w-auto justify-between">
-        <div>
-          <span class="text-[10px] text-slate-400 block uppercase tracking-wider">Tasa BCV Oficial</span>
-          <div class="flex items-baseline gap-2">
-            <span id="bcvRate" class="text-xl md:text-2xl font-extrabold text-amber-400">Cargando...</span>
-            <span class="text-xs text-slate-400">Bs./USD</span>
-          </div>
-        </div>
-        <button onclick="fetchBCVRate()" class="btn-compact bg-slate-800 hover:bg-slate-700 active:scale-95 px-3 py-2 rounded-lg text-slate-300 text-xs border border-slate-600 transition">
-          🔄 Actualizar
-        </button>
-      </div>
-    </header>
-
-    <!-- Banner de Estado de Sincronización -->
-    <div id="syncStatus" class="hidden p-3 rounded-xl text-center text-xs font-semibold bg-blue-900/40 border border-blue-700 text-blue-200 no-print">
-      ⏳ Cargando datos desde Google Sheets...
-    </div>
-
-    <!-- Renglón Explicativo de Totales Bancarios y Cuadro de Dólares -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 no-print">
-      <section class="md:col-span-2 bg-gradient-to-r from-emerald-950/60 to-slate-800 p-4 md:p-5 rounded-2xl border border-emerald-500/30 shadow-md flex items-center">
-        <div id="specialTotalSummary" class="text-emerald-300 text-sm md:text-lg font-medium leading-relaxed">
-          Calculando saldo total de bancos...
-        </div>
-      </section>
-
-      <!-- Cuadro de Dólares en Efectivo (Caja USD) -->
-      <section class="bg-gradient-to-r from-amber-950/60 to-slate-800 p-4 md:p-5 rounded-2xl border border-amber-500/30 shadow-md flex flex-col justify-between space-y-3">
-        <div>
-          <span class="text-xs font-semibold text-amber-400 uppercase tracking-wider">💵 Dólares en Efectivo (Caja USD)</span>
-          <div id="cashUsdBalance" class="text-2xl md:text-3xl font-extrabold text-white mt-1">
-            $400,00
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-amber-500/20">
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-0.5">Conteo Base ($)</label>
-            <input type="number" id="baseCountUsd" value="400" step="0.01" oninput="updateUsdSummary()" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-amber-300 focus:outline-none focus:border-amber-500">
-          </div>
-          <div>
-            <label class="block text-[10px] text-slate-400 mb-0.5">Ajustes Extras ($)</label>
-            <input type="number" id="extraCountUsd" value="0" step="0.01" oninput="updateUsdSummary()" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-amber-300 focus:outline-none focus:border-amber-500">
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- Formulario de Registro y Resumen por Banco -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 no-print">
-      
-      <!-- Formulario -->
-      <div class="bg-slate-800 p-4 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4">
-        <h2 class="text-lg font-bold text-slate-200 border-b border-slate-700 pb-2">➕ Registrar Movimiento</h2>
-        
-        <form id="transactionForm" onsubmit="addTransaction(event)" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha</label>
-            <input type="date" id="dateInput" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-          </div>
-
-          <!-- Operación Compra Dólares -->
-          <div class="bg-slate-900/60 p-3 rounded-xl border border-amber-500/40 space-y-3">
-            <label class="flex items-center gap-2.5 cursor-pointer py-0.5">
-              <input type="checkbox" id="isDollarPurchase" onchange="toggleDollarPurchaseFields()" class="w-4 h-4 text-amber-500 rounded bg-slate-900 border-slate-700 focus:ring-amber-500">
-              <span class="text-xs font-bold text-amber-400">💱 ¿Es operación de Compra de Dólares?</span>
-            </label>
+        <!-- Header y Tasa BCV -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center bg-slate-800 p-5 rounded-2xl border border-slate-700 gap-4 shadow-lg no-print">
+            <div>
+                <h1 class="text-2xl font-bold text-emerald-400">Control Financiero Bimoneda</h1>
+                <p class="text-slate-400 text-xs md:text-sm">Sincronizado con Google Sheets | Bancos, Tarjetas, Divisas y Reportes PDF</p>
+            </div>
             
-            <div id="dollarPurchaseFields" style="display: none;" class="space-y-2 pt-2 border-t border-slate-700">
-              <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-900/80 p-3 md:p-4 rounded-xl border border-slate-700 flex items-center gap-4 w-full md:w-auto justify-between">
                 <div>
-                  <label class="block text-[10px] font-semibold text-slate-400 mb-1">Monto en Divisas ($)</label>
-                  <input type="number" step="0.01" id="usdAmount" placeholder="0.00" oninput="calculateDollarPurchase()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                    <span class="text-[10px] text-slate-400 block uppercase tracking-wider">Tasa BCV Oficial</span>
+                    <div class="flex items-baseline gap-2">
+                        <span id="bcvRate" class="text-xl md:text-2xl font-extrabold text-amber-400">Cargando...</span>
+                        <span class="text-xs text-slate-400">Bs./USD</span>
+                    </div>
                 </div>
-                <div>
-                  <label class="block text-[10px] font-semibold text-slate-400 mb-1">Tasa de Compra (Bs.)</label>
-                  <input type="number" step="0.01" id="usdRate" placeholder="0.00" oninput="calculateDollarPurchase()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                </div>
-              </div>
-              <div>
-                <label class="block text-[10px] font-semibold text-slate-400 mb-1">Persona / Proveedor</label>
-                <input type="text" id="usdProvider" placeholder="¿A quién se le compró?" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-              </div>
+                <button onclick="fetchBCVRate()" class="bg-slate-800 hover:bg-slate-700 p-2 rounded-lg text-slate-300 text-xs border border-slate-600 transition">
+                    🔄 Actualizar
+                </button>
             </div>
-          </div>
+        </header>
 
-          <div id="standardFields" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-400 mb-1">Tipo</label>
-                <select id="typeInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-                  <option value="egreso">Egreso / Pago / Consumo (-)</option>
-                  <option value="ingreso">Ingreso / Cobro / Abono (+)</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-400 mb-1">Monto</label>
-                <input type="number" step="0.01" id="amountInput" placeholder="0,00" required oninput="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-400 mb-1">Banco / Cuenta / Caja (Origen o Destino)</label>
-              <select id="bankInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-                <optgroup label="💵 Efectivo Divisas">
-                  <option value="Caja USD">Caja USD (Efectivo Dólares)</option>
-                </optgroup>
-                <optgroup label="🏦 Cuentas Bancarias Líquidas">
-                  <option value="Bancamiga">Bancamiga</option>
-                  <option value="Banco Mercantil">Banco Mercantil</option>
-                  <option value="Banco Nacional de Crédito">Banco Nacional de Crédito (BNC)</option>
-                  <option value="Banco Plaza">Banco Plaza</option>
-                  <option value="Banco Provincial">Banco Provincial</option>
-                  <option value="Banco de Venezuela" selected>Banco de Venezuela</option>
-                  <option value="Banesco">Banesco</option>
-                </optgroup>
-                <optgroup label="💳 Tarjetas de Crédito (Consumos Directos)">
-                  <option value="TDC BNC">TDC BNC (Consumo)</option>
-                  <option value="TDC Soy Techno">TDC Soy Techno (Consumo)</option>
-                  <option value="TDC Venezuela">TDC Venezuela (Consumo)</option>
-                </optgroup>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-400 mb-1">Categoría Real del Gasto / Operación</label>
-              <select id="categoryInput" onchange="toggleTargetCardField(); autoCalculateRules();" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-                <optgroup label="💵 Operaciones en Divisas / Caja USD">
-                  <option value="Cobro Cliente Dólares">Cobro Cliente Dólares (Efectivo)</option>
-                  <option value="Compra Dólares Efectivo">Compra Dólares Efectivo</option>
-                  <option value="Gasto en Dólares Efectivo">Gasto en Dólares Efectivo</option>
-                </optgroup>
-                <optgroup label="🔄 Transferencias entre Cuentas Propias (SENIAT)">
-                  <option value="trans/cta">trans/cta (Traspaso Cuentas Propias - No Gravable)</option>
-                  <option value="Transferencia entre Cuentas Propias">Transferencia entre Cuentas / Terceros</option>
-                </optgroup>
-                <optgroup label="💳 Tarjetas de Crédito">
-                  <option value="Pago TDC">Pago Tarjeta de Crédito (Suma a Disponible TDC)</option>
-                </optgroup>
-                <optgroup label="🔄 Operaciones Varias">
-                  <option value="Avance Efectivo TDC">Avance Efectivo TDC</option>
-                  <option value="Efectivo Bs Bono">Efectivo Bs Bono</option>
-                  <option value="Mesada Amy (Mercantil)">Mesada Amy (Mercantil)</option>
-                  <option value="Mesada Zoe (Mercantil)">Mesada Zoe (Mercantil)</option>
-                  <option value="Retiro Efectivo Bs">Retiro Efectivo Bs (Sin Comisión)</option>
-                </optgroup>
-                <optgroup label="✨ Cuentas por Cobrar (Activos)">
-                  <option value="CxC: Carielvis">CxC: Carielvis</option>
-                  <option value="CxC: CJPC">CxC: CJPC</option>
-                  <option value="CxC: Isis">CxC: Isis</option>
-                  <option value="CxC: Jose">CxC: Jose</option>
-                  <option value="CxC: Terceros">CxC: Terceros</option>
-                </optgroup>
-                <optgroup label="🚗 Vehículo (Renault)">
-                  <option value="Gasolina">Gasolina (Vehículo)</option>
-                  <option value="Mantenimiento Renault">Mantenimiento Renault (Vehículo)</option>
-                  <option value="Póliza / RCV / Multa / Licencia">Póliza / RCV / Multa / Licencia (Vehículo)</option>
-                </optgroup>
-                <optgroup label="📱 Telecomunicaciones e Internet">
-                  <option value="Telecom: CANTV">Telecom: CANTV</option>
-                  <option value="Telecom: Galanet">Telecom: Galanet</option>
-                  <option value="Telecom: Movistar - Cruz">Telecom: Movistar - Cruz</option>
-                  <option value="Telecom: Movistar - Isis">Telecom: Movistar - Isis</option>
-                  <option value="Telecom: Movistar - Zoe">Telecom: Movistar - Zoe</option>
-                  <option value="Telecom: Digitel - Amy">Telecom: Digitel - Amy</option>
-                  <option value="Telecom: Digitel - Carielvis">Telecom: Digitel - Carielvis</option>
-                  <option value="Telecom: Tuyeros">Telecom: Tuyeros</option>
-                </optgroup>
-                <optgroup label="💼 Ingresos Operativos">
-                  <option value="Honorarios Profesionales">Honorarios Profesionales</option>
-                  <option value="Ingresos Comerciales / Negocio">Ingresos Comerciales / Negocio</option>
-                  <option value="Ingresos por Intereses">Ingresos por Intereses</option>
-                  <option value="Ingresos por Patria">Ingresos por Patria</option>
-                  <option value="Menudeo Especializado">Menudeo Especializado</option>
-                  <option value="Recuperación CxC">Recuperación CxC</option>
-                  <option value="Saldo Inicial">Saldo Inicial</option>
-                </optgroup>
-                <optgroup label="💸 Egresos / Gastos">
-                  <option value="Cashea">Cashea (Cuotas)</option>
-                  <option value="Comisiones Bancarias">Comisiones Bancarias</option>
-                  <option value="Débitos por el Banco sin Comisión">Débitos por el Banco sin Comisión</option>
-                  <option value="Hogar / Mantenimiento">Hogar / Mantenimiento</option>
-                  <option value="Mercado / Víveres">Mercado / Víveres</option>
-                  <option value="Mototaxi">Mototaxi</option>
-                  <option value="Otros Gastos / Varios" selected>Otros Gastos / Varios</option>
-                  <option value="Panadería / Postres">Panadería / Postres</option>
-                  <option value="Restaurantes / Comida Rápida">Restaurantes / Comida Rápida</option>
-                  <option value="Salud / Farmacia / Médicos">Salud / Farmacia / Médicos</option>
-                  <option value="Taxi">Taxi</option>
-                </optgroup>
-              </select>
-            </div>
-
-            <!-- Selector de Tarjeta Destino (Solo si es Pago TDC) -->
-            <div id="targetCardContainer" style="display: none;" class="bg-amber-950/40 p-3 rounded-xl border border-amber-500/60 space-y-1">
-              <label class="block text-xs font-bold text-amber-400 mb-1">💳 ¿A qué Tarjeta de Crédito va el Abono?</label>
-              <select id="targetCardInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-amber-500 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-400 font-semibold">
-                <option value="TDC BNC">TDC BNC (Límite: 720.000 Bs.)</option>
-                <option value="TDC Venezuela">TDC Venezuela (Límite: 119.109 Bs.)</option>
-                <option value="TDC Soy Techno">TDC Soy Techno (Límite: 160.000 Bs.)</option>
-              </select>
-            </div>
-
-            <!-- Canal / Método de Pago -->
-            <div>
-              <label class="block text-xs font-semibold text-slate-400 mb-1">Canal / Método de Pago</label>
-              <select id="channelInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-                <option value="Pago Móvil" selected>Pago Móvil (Calcula Comisión Automática)</option>
-                <option value="Efectivo Bs">Efectivo Bolívares</option>
-                <option value="Punto de Venta / Débito">Punto de Venta / Débito</option>
-                <option value="Transferencia">Transferencia Bancaria</option>
-                <option value="Zelle">Zelle ($)</option>
-                <option value="Efectivo Divisas">Efectivo Divisas ($)</option>
-              </select>
-            </div>
-
-            <div class="space-y-2">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-400 mb-1">Comisión (Automática)</label>
-                  <input type="number" step="0.01" id="commissionInput" value="0.00" oninput="onManualCommissionInput()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-400 mb-1">Descripción</label>
-                  <input type="text" id="descriptionInput" placeholder="Detalle del movimiento" required oninput="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-                </div>
-              </div>
-              <div class="flex items-center gap-2.5 pt-1">
-                <input type="checkbox" id="exemptCommission" onchange="autoCalculateRules()" class="w-4 h-4 text-emerald-500 rounded bg-slate-900 border-slate-700 focus:ring-emerald-500">
-                <label for="exemptCommission" class="text-xs font-bold text-emerald-400 cursor-pointer">Exentar / Anular Comisión (0.00 Bs)</label>
-              </div>
-            </div>
-          </div>
-
-          <button type="submit" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold py-3 px-4 rounded-xl transition shadow-md">
-            Guardar Transacción en Sheets
-          </button>
-        </form>
-      </div>
-
-      <!-- Tabla de Saldos por Banco y Tarjetas de Crédito -->
-      <div class="lg:col-span-2 space-y-5 md:space-y-6">
-        <!-- Cuentas Bancarias -->
-        <div class="bg-slate-800 p-4 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4">
-          <div class="flex justify-between items-center border-b border-slate-700 pb-2 gap-2">
-            <h2 class="text-base md:text-lg font-bold text-slate-200">🏦 Disponibilidad por Banco (Diciembre 2026)</h2>
-            <button onclick="fetchFromSheets()" class="btn-compact bg-slate-700 hover:bg-slate-600 active:scale-95 text-xs text-slate-200 px-3 py-2 rounded-lg border border-slate-600 transition shrink-0">
-              🔄 Sincronizar
-            </button>
-          </div>
-          <div class="overflow-x-auto -mx-1 px-1">
-            <table class="w-full text-left text-xs md:text-sm text-slate-300 whitespace-nowrap">
-              <thead class="bg-slate-900 text-[10px] md:text-xs text-slate-400 uppercase">
-                <tr>
-                  <th class="p-2 md:p-3">Banco</th>
-                  <th class="p-2 md:p-3 text-right">Saldo Inicial (01-Dic)</th>
-                  <th class="p-2 md:p-3 text-right">trans/cta</th>
-                  <th class="p-2 md:p-3 text-right">Ingresos</th>
-                  <th class="p-2 md:p-3 text-right">Egresos</th>
-                  <th class="p-2 md:p-3 text-right">Comisiones</th>
-                  <th class="p-2 md:p-3 text-right">Saldo Disponible (Bs.)</th>
-                </tr>
-              </thead>
-              <tbody id="bankBalancesTable" class="divide-y divide-slate-700/50">
-              </tbody>
-            </table>
-          </div>
+        <!-- Banner de Estado de Sincronización -->
+        <div id="syncStatus" class="hidden p-3 rounded-xl text-center text-xs font-semibold bg-blue-900/40 border border-blue-700 text-blue-200 no-print">
+            ⏳ Cargando datos desde Google Sheets...
         </div>
 
-        <!-- Tarjetas de Crédito -->
-        <div class="bg-slate-800 p-4 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4">
-          <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-700 pb-2 gap-2">
-            <h2 class="text-base md:text-lg font-bold text-amber-400">💳 Tarjetas de Crédito (Saldo Disponible)</h2>
-            <div id="tdcTotalSummary" class="text-xs text-amber-300/90 font-medium bg-amber-950/40 px-3 py-1.5 rounded-lg border border-amber-500/30 w-full md:w-auto">
-              Calculando capacidad...
-            </div>
-          </div>
-          <div class="overflow-x-auto -mx-1 px-1">
-            <table class="w-full text-left text-xs md:text-sm text-slate-300 whitespace-nowrap">
-              <thead class="bg-slate-900 text-[10px] md:text-xs text-slate-400 uppercase">
-                <tr>
-                  <th class="p-2 md:p-3">Tarjeta</th>
-                  <th class="p-2 md:p-3 text-right">Límite</th>
-                  <th class="p-2 md:p-3 text-right">Pagos (+)</th>
-                  <th class="p-2 md:p-3 text-right">Consumos (-)</th>
-                  <th class="p-2 md:p-3 text-right">Disponible Actual (Bs.)</th>
-                </tr>
-              </thead>
-              <tbody id="creditCardsTable" class="divide-y divide-slate-700/50">
-              </tbody>
-            </table>
-          </div>
+        <!-- Renglón Explicativo de Totales Bancarios y Cuadro de Dólares -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 no-print">
+            <section class="md:col-span-2 bg-gradient-to-r from-emerald-950/60 to-slate-800 p-5 rounded-2xl border border-emerald-500/30 shadow-md flex items-center">
+                <div id="specialTotalSummary" class="text-emerald-300 text-sm md:text-lg font-medium">
+                    Calculando saldo total de bancos...
+                </div>
+            </section>
+
+            <!-- Cuadro de Dólares en Efectivo (Caja USD) -->
+            <section class="bg-gradient-to-r from-amber-950/60 to-slate-800 p-5 rounded-2xl border border-amber-500/30 shadow-md flex flex-col justify-between space-y-3">
+                <div>
+                    <span class="text-xs font-semibold text-amber-400 uppercase tracking-wider">💵 Dólares en Efectivo (Caja USD)</span>
+                    <div id="cashUsdBalance" class="text-2xl md:text-3xl font-extrabold text-white mt-1">
+                        $400,00
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-amber-500/20">
+                    <div>
+                        <label class="block text-[10px] text-slate-400">Conteo Base ($)</label>
+                        <input type="number" id="baseCountUsd" value="400" step="0.01" oninput="updateUsdSummary()" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400">Ajustes Extras ($)</label>
+                        <input type="number" id="extraCountUsd" value="0" step="0.01" oninput="updateUsdSummary()" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-amber-300 focus:outline-none">
+                    </div>
+                </div>
+            </section>
         </div>
-      </div>
+
+        <!-- Formulario de Registro y Resumen por Banco -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+            
+            <!-- Formulario -->
+            <div class="bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4">
+                <h2 class="text-lg font-bold text-slate-200 border-b border-slate-700 pb-2">➕ Registrar Movimiento</h2>
+                
+                <form id="transactionForm" onsubmit="addTransaction(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha</label>
+                        <input type="date" id="dateInput" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+
+                    <!-- Operación Compra Dólares -->
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-amber-500/40 space-y-3">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="isDollarPurchase" onchange="toggleDollarPurchaseFields()" class="w-4 h-4 text-amber-500 rounded bg-slate-900 border-slate-700 focus:ring-amber-500">
+                            <span class="text-xs font-bold text-amber-400">💱 ¿Es operación de Compra de Dólares?</span>
+                        </label>
+                        
+                        <div id="dollarPurchaseFields" style="display: none;" class="space-y-2 pt-2 border-t border-slate-700">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-slate-400 mb-1">Monto en Divisas ($)</label>
+                                    <input type="number" step="0.01" id="usdAmount" placeholder="0.00" oninput="calculateDollarPurchase()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-semibold text-slate-400 mb-1">Tasa de Compra (Bs.)</label>
+                                    <input type="number" step="0.01" id="usdRate" placeholder="0.00" oninput="calculateDollarPurchase()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-400 mb-1">Persona / Proveedor</label>
+                                <input type="text" id="usdProvider" placeholder="¿A quién se le compró?" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="standardFields" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Tipo</label>
+                                <select id="typeInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                                    <option value="egreso">Egreso / Pago / Consumo (-)</option>
+                                    <option value="ingreso">Ingreso / Cobro / Abono (+)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1">Monto</label>
+                                <input type="number" step="0.01" id="amountInput" placeholder="0,00" required oninput="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Banco / Cuenta / Caja (Origen o Destino)</label>
+                            <select id="bankInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                                <optgroup label="💵 Efectivo Divisas">
+                                    <option value="Caja USD">Caja USD (Efectivo Dólares)</option>
+                                </optgroup>
+                                <optgroup label="🏦 Cuentas Bancarias Líquidas">
+                                    <option value="Bancamiga">Bancamiga</option>
+                                    <option value="Banco Mercantil">Banco Mercantil</option>
+                                    <option value="Banco Nacional de Crédito">Banco Nacional de Crédito (BNC)</option>
+                                    <option value="Banco Plaza">Banco Plaza</option>
+                                    <option value="Banco Provincial">Banco Provincial</option>
+                                    <option value="Banco de Venezuela" selected>Banco de Venezuela</option>
+                                    <option value="Banesco">Banesco</option>
+                                </optgroup>
+                                <optgroup label="💳 Tarjetas de Crédito (Consumos Directos)">
+                                    <option value="TDC BNC">TDC BNC (Consumo)</option>
+                                    <option value="TDC Soy Techno">TDC Soy Techno (Consumo)</option>
+                                    <option value="TDC Venezuela">TDC Venezuela (Consumo)</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Categoría Real del Gasto / Operación</label>
+                            <select id="categoryInput" onchange="toggleTargetCardField(); autoCalculateRules();" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                                <optgroup label="💵 Operaciones en Divisas / Caja USD">
+                                    <option value="Cobro Cliente Dólares">Cobro Cliente Dólares (Efectivo)</option>
+                                    <option value="Compra Dólares Efectivo">Compra Dólares Efectivo</option>
+                                    <option value="Gasto en Dólares Efectivo">Gasto en Dólares Efectivo</option>
+                                </optgroup>
+                                <optgroup label="🔄 Transferencias entre Cuentas Propias (SENIAT)">
+                                    <option value="trans/cta">trans/cta (Traspaso Cuentas Propias - No Gravable)</option>
+                                    <option value="Transferencia entre Cuentas Propias">Transferencia entre Cuentas / Terceros</option>
+                                </optgroup>
+                                <optgroup label="💳 Tarjetas de Crédito">
+                                    <option value="Pago TDC">Pago Tarjeta de Crédito (Suma a Disponible TDC)</option>
+                                </optgroup>
+                                <optgroup label="🔄 Operaciones Varias">
+                                    <option value="Avance Efectivo TDC">Avance Efectivo TDC</option>
+                                    <option value="Efectivo Bs Bono">Efectivo Bs Bono</option>
+                                    <option value="Mesada Amy (Mercantil)">Mesada Amy (Mercantil)</option>
+                                    <option value="Mesada Zoe (Mercantil)">Mesada Zoe (Mercantil)</option>
+                                    <option value="Retiro Efectivo Bs">Retiro Efectivo Bs (Sin Comisión)</option>
+                                </optgroup>
+                                <optgroup label="✨ Cuentas por Cobrar (Activos)">
+                                    <option value="CxC: Carielvis">CxC: Carielvis</option>
+                                    <option value="CxC: CJPC">CxC: CJPC</option>
+                                    <option value="CxC: Isis">CxC: Isis</option>
+                                    <option value="CxC: Jose">CxC: Jose</option>
+                                    <option value="CxC: Terceros">CxC: Terceros</option>
+                                </optgroup>
+                                <optgroup label="🚗 Vehículo (Renault)">
+                                    <option value="Gasolina">Gasolina (Vehículo)</option>
+                                    <option value="Mantenimiento Renault">Mantenimiento Renault (Vehículo)</option>
+                                    <option value="Póliza / RCV / Multa / Licencia">Póliza / RCV / Multa / Licencia (Vehículo)</option>
+                                </optgroup>
+                                <optgroup label="📱 Telecomunicaciones e Internet">
+                                    <option value="Telecom: CANTV">Telecom: CANTV</option>
+                                    <option value="Telecom: Galanet">Telecom: Galanet</option>
+                                    <option value="Telecom: Movistar - Cruz">Telecom: Movistar - Cruz</option>
+                                    <option value="Telecom: Movistar - Isis">Telecom: Movistar - Isis</option>
+                                    <option value="Telecom: Movistar - Zoe">Telecom: Movistar - Zoe</option>
+                                    <option value="Telecom: Digitel - Amy">Telecom: Digitel - Amy</option>
+                                    <option value="Telecom: Digitel - Carielvis">Telecom: Digitel - Carielvis</option>
+                                    <option value="Telecom: Tuyeros">Telecom: Tuyeros</option>
+                                </optgroup>
+                                <optgroup label="💼 Ingresos Operativos">
+                                    <option value="Honorarios Profesionales">Honorarios Profesionales</option>
+                                    <option value="Ingresos Comerciales / Negocio">Ingresos Comerciales / Negocio</option>
+                                    <option value="Ingresos por Intereses">Ingresos por Intereses</option>
+                                    <option value="Ingresos por Patria">Ingresos por Patria</option>
+                                    <option value="Menudeo Especializado">Menudeo Especializado</option>
+                                    <option value="Recuperación CxC">Recuperación CxC</option>
+                                    <option value="Saldo Inicial">Saldo Inicial</option>
+                                </optgroup>
+                                <optgroup label="💸 Egresos / Gastos">
+                                    <option value="Cashea">Cashea (Cuotas)</option>
+                                    <option value="Comisiones Bancarias">Comisiones Bancarias</option>
+                                    <option value="Débitos por el Banco sin Comisión">Débitos por el Banco sin Comisión</option>
+                                    <option value="Hogar / Mantenimiento">Hogar / Mantenimiento</option>
+                                    <option value="Mercado / Víveres">Mercado / Víveres</option>
+                                    <option value="Mototaxi">Mototaxi</option>
+                                    <option value="Otros Gastos / Varios" selected>Otros Gastos / Varios</option>
+                                    <option value="Panadería / Postres">Panadería / Postres</option>
+                                    <option value="Restaurantes / Comida Rápida">Restaurantes / Comida Rápida</option>
+                                    <option value="Salud / Farmacia / Médicos">Salud / Farmacia / Médicos</option>
+                                    <option value="Taxi">Taxi</option>
+                                </optgroup>
+                            </select>
+                        </div>
+
+                        <!-- Selector de Tarjeta Destino (Solo si es Pago TDC) -->
+                        <div id="targetCardContainer" style="display: none;" class="bg-amber-950/40 p-3 rounded-xl border border-amber-500/60 space-y-1">
+                            <label class="block text-xs font-bold text-amber-400 mb-1">💳 ¿A qué Tarjeta de Crédito va el Abono?</label>
+                            <select id="targetCardInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-amber-500 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-400 font-semibold">
+                                <option value="TDC BNC">TDC BNC (Límite: 720.000 Bs.)</option>
+                                <option value="TDC Venezuela">TDC Venezuela (Límite: 119.109 Bs.)</option>
+                                <option value="TDC Soy Techno">TDC Soy Techno (Límite: 160.000 Bs.)</option>
+                            </select>
+                        </div>
+
+                        <!-- Canal / Método de Pago -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Canal / Método de Pago</label>
+                            <select id="channelInput" onchange="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                                <option value="Pago Móvil" selected>Pago Móvil (Calcula Comisión Automática)</option>
+                                <option value="Efectivo Bs">Efectivo Bolívares</option>
+                                <option value="Punto de Venta / Débito">Punto de Venta / Débito</option>
+                                <option value="Transferencia">Transferencia Bancaria</option>
+                                <option value="Zelle">Zelle ($)</option>
+                                <option value="Efectivo Divisas">Efectivo Divisas ($)</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-1">Comisión (Automática)</label>
+                                    <input type="number" step="0.01" id="commissionInput" value="0.00" oninput="onManualCommissionInput()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-1">Descripción</label>
+                                    <input type="text" id="descriptionInput" placeholder="Detalle del movimiento" required oninput="autoCalculateRules()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 pt-1">
+                                <input type="checkbox" id="exemptCommission" onchange="autoCalculateRules()" class="w-4 h-4 text-emerald-500 rounded bg-slate-900 border-slate-700 focus:ring-emerald-500">
+                                <label for="exemptCommission" class="text-xs font-bold text-emerald-400 cursor-pointer">Exentar / Anular Comisión (0.00 Bs)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2 px-4 rounded-lg transition shadow-md">
+                        Guardar Transacción en Sheets
+                    </button>
+                </form>
+            </div>
+
+            <!-- Tabla de Saldos por Banco y Tarjetas de Crédito -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Cuentas Bancarias -->
+                <div class="bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4">
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                        <h2 class="text-lg font-bold text-slate-200">🏦 Disponibilidad por Banco (Diciembre 2026)</h2>
+                        <button onclick="fetchFromSheets()" class="bg-slate-700 hover:bg-slate-600 text-xs text-slate-200 px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                            🔄 Sincronizar
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs md:text-sm text-slate-300">
+                            <thead class="bg-slate-900 text-[10px] md:text-xs text-slate-400 uppercase">
+                                <tr>
+                                    <th class="p-2 md:p-3">Banco</th>
+                                    <th class="p-2 md:p-3 text-right">Saldo Inicial (01-Dic)</th>
+                                    <th class="p-2 md:p-3 text-right">trans/cta</th>
+                                    <th class="p-2 md:p-3 text-right">Ingresos</th>
+                                    <th class="p-2 md:p-3 text-right">Egresos</th>
+                                    <th class="p-2 md:p-3 text-right">Comisiones</th>
+                                    <th class="p-2 md:p-3 text-right">Saldo Disponible (Bs.)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bankBalancesTable" class="divide-y divide-slate-700/50">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Crédito -->
+                <div class="bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-700 pb-2 gap-2">
+                        <h2 class="text-lg font-bold text-amber-400">💳 Tarjetas de Crédito (Saldo Disponible)</h2>
+                        <div id="tdcTotalSummary" class="text-xs text-amber-300/90 font-medium bg-amber-950/40 px-3 py-1.5 rounded-lg border border-amber-500/30">
+                            Calculando capacidad...
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs md:text-sm text-slate-300">
+                            <thead class="bg-slate-900 text-[10px] md:text-xs text-slate-400 uppercase">
+                                <tr>
+                                    <th class="p-2 md:p-3">Tarjeta</th>
+                                    <th class="p-2 md:p-3 text-right">Límite</th>
+                                    <th class="p-2 md:p-3 text-right">Pagos (+)</th>
+                                    <th class="p-2 md:p-3 text-right">Consumos (-)</th>
+                                    <th class="p-2 md:p-3 text-right">Disponible Actual (Bs.)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="creditCardsTable" class="divide-y divide-slate-700/50">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Módulo Generador de Reportes -->
+        <div class="bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4 print-container">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-700 pb-3 gap-3">
+                <div>
+                    <h2 class="text-lg font-bold text-emerald-400">📋 Generador Avanzado de Reportes y Auditoría</h2>
+                    <p class="text-xs text-slate-400">Filtre por fechas y seleccione el Banco o la Categoría a auditar.</p>
+                </div>
+                <div class="flex items-center gap-2 no-print">
+                    <button onclick="generateReport()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-md">
+                        📊 Generar Reporte
+                    </button>
+                    <button onclick="exportReportPDF()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-md">
+                        🖨️ Exportar PDF
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-4 no-print bg-slate-900/60 p-4 rounded-xl border border-slate-700">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Tipo de Reporte</label>
+                    <select id="reportTypeSelect" onchange="onReportTypeChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                        <option value="banco_especifico">🔍 Auditoría de un Banco Específico</option>
+                        <option value="categoria_especifica">🔍 Detalle de una Categoría Específica</option>
+                        <option value="categorias">📊 Reporte General por Categorías (Acumulado)</option>
+                        <option value="bancos">🏦 Resumen y Auditoría de Todos los Bancos</option>
+                        <option value="historial">📋 Historial Completo de Transacciones</option>
+                    </select>
+                </div>
+
+                <div id="subFilterContainer">
+                    <label id="subFilterLabel" class="block text-xs font-semibold text-slate-400 mb-1">Seleccionar Banco</label>
+                    <select id="reportSubSelect" onchange="onReportSubSelectChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </select>
+                </div>
+
+                <div id="commissionBankFilterContainer" style="display: none;">
+                    <label class="block text-xs font-semibold text-amber-400 mb-1">Filtrar Banco (Comisiones)</label>
+                    <select id="commissionBankSelect" class="w-full bg-slate-900 border border-amber-500/60 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-400">
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha Inicial</label>
+                    <input type="date" id="reportStartDate" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha Final</label>
+                    <input type="date" id="reportEndDate" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div id="reportOutputArea" class="space-y-3 pt-2">
+                <div class="text-center text-slate-400 text-sm py-8">
+                    Seleccione los parámetros de auditoría y haga clic en <strong>"Generar Reporte"</strong>.
+                </div>
+            </div>
+        </div>
+
+        <!-- Registro de Transacciones del Mes en Curso -->
+        <div class="bg-slate-800 p-5 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4 no-print">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-2">
+                <h2 class="text-lg font-bold text-slate-200">📋 Historial de Transacciones (Diciembre 2026)</h2>
+                <button onclick="toggleHistoryVisibility()" id="toggleHistoryBtn" class="bg-slate-700 hover:bg-slate-600 text-xs text-amber-400 font-semibold px-3 py-1.5 rounded-lg border border-slate-600 transition">
+                    👁️ Mostrar / Ocultar Historial
+                </button>
+            </div>
+            
+            <div id="historyTableContainer" class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left text-xs md:text-sm text-slate-300">
+                    <thead class="bg-slate-900 text-[10px] md:text-xs text-slate-400 uppercase">
+                        <tr>
+                            <th class="p-3">Fecha</th>
+                            <th class="p-3">Tipo</th>
+                            <th class="p-3">Banco / Cuenta</th>
+                            <th class="p-3">Categoría</th>
+                            <th class="p-3">Descripción</th>
+                            <th class="p-3 text-right">Monto</th>
+                            <th class="p-3 text-right">Saldo Acumulado</th>
+                            <th class="p-3 text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionHistoryTable" class="divide-y divide-slate-700/50">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
     </div>
 
-    <!-- Módulo Generador de Reportes -->
-    <div class="bg-slate-800 p-4 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4 print-container">
-      <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-700 pb-3 gap-3">
-        <div>
-          <h2 class="text-base md:text-lg font-bold text-emerald-400">📋 Generador Avanzado de Reportes y Auditoría</h2>
-          <p class="text-xs text-slate-400">Filtre por fechas y seleccione el Banco o la Categoría a auditar.</p>
-        </div>
-        <div class="flex items-center gap-2 w-full md:w-auto no-print">
-          <button onclick="generateReport()" class="btn-compact flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition shadow-md">
-            📊 Generar Reporte
-          </button>
-          <button onclick="exportReportPDF()" class="btn-compact flex-1 md:flex-none bg-amber-600 hover:bg-amber-500 active:scale-95 text-white text-xs font-semibold px-4 py-2.5 rounded-lg transition shadow-md">
-            🖨️ Exportar PDF
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-5 gap-3 md:gap-4 no-print bg-slate-900/60 p-3 md:p-4 rounded-xl border border-slate-700">
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1">Tipo de Reporte</label>
-          <select id="reportTypeSelect" onchange="onReportTypeChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-            <option value="banco_especifico">🔍 Auditoría de un Banco Específico</option>
-            <option value="categoria_especifica">🔍 Detalle de una Categoría Específica</option>
-            <option value="categorias">📊 Reporte General por Categorías (Acumulado)</option>
-            <option value="bancos">🏦 Resumen y Auditoría de Todos los Bancos</option>
-            <option value="historial">📋 Historial Completo de Transacciones</option>
-          </select>
-        </div>
-
-        <div id="subFilterContainer">
-          <label id="subFilterLabel" class="block text-xs font-semibold text-slate-400 mb-1">Seleccionar Banco</label>
-          <select id="reportSubSelect" onchange="onReportSubSelectChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-          </select>
-        </div>
-
-        <div id="commissionBankFilterContainer" style="display: none;">
-          <label class="block text-xs font-semibold text-amber-400 mb-1">Filtrar Banco (Comisiones)</label>
-          <select id="commissionBankSelect" class="w-full bg-slate-900 border border-amber-500/60 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-400">
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha Inicial</label>
-          <input type="date" id="reportStartDate" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha Final</label>
-          <input type="date" id="reportEndDate" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-        </div>
-      </div>
-
-      <div id="reportOutputArea" class="space-y-3 pt-2">
-        <div class="text-center text-slate-400 text-sm py-8">
-          Seleccione los parámetros de auditoría y haga clic en <strong>"Generar Reporte"</strong>.
-        </div>
-      </div>
-    </div>
-
-    <!-- Registro de Transacciones del Mes en Curso -->
-    <div class="bg-slate-800 p-4 md:p-6 rounded-2xl border border-slate-700 shadow-lg space-y-4 no-print">
-      <div class="flex flex-wrap justify-between items-center border-b border-slate-700 pb-2 gap-2">
-        <h2 class="text-base md:text-lg font-bold text-slate-200">📋 Historial de Transacciones (Diciembre 2026)</h2>
-        <button onclick="toggleHistoryVisibility()" id="toggleHistoryBtn" class="btn-compact bg-slate-700 hover:bg-slate-600 active:scale-95 text-xs text-amber-400 font-semibold px-3 py-2 rounded-lg border border-slate-600 transition">
-          👁️ Mostrar / Ocultar Historial
-        </button>
-      </div>
-      
-      <div id="historyTableContainer" class="hidden md:block overflow-x-auto">
-        <table class="w-full text-left text-xs md:text-sm text-slate-300 whitespace-nowrap">
-          <thead class="bg-slate-900 text-[10px] md:text-xs text-slate-400 uppercase">
-            <tr>
-              <th class="p-3">Fecha</th>
-              <th class="p-3">Tipo</th>
-              <th class="p-3">Banco / Cuenta</th>
-              <th class="p-3">Categoría</th>
-              <th class="p-3">Descripción</th>
-              <th class="p-3 text-right">Monto</th>
-              <th class="p-3 text-right">Saldo Acumulado</th>
-              <th class="p-3 text-right">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="transactionHistoryTable" class="divide-y divide-slate-700/50">
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-  </div>
-
-  <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyNPX5-htyZZBUmgDMT7-K0KNDh6wD9pkHtX9FLK3ysEr5xMQynJd_bsFkuqDyw7qYV/exec";
-
-    const REAL_BANKS = [
-      "Bancamiga",
-      "Banco Mercantil",
-      "Banco Nacional de Crédito",
-      "Banco Plaza",
-      "Banco Provincial",
-      "Banco de Venezuela",
-      "Banesco"
-    ];
-
-    const CREDIT_CARDS_CONFIG = [
-      { name: "TDC BNC", limit: 720000.00 },
-      { name: "TDC Soy Techno", limit: 160000.00 },
-      { name: "TDC Venezuela", limit: 119109.00 }
-    ];
-
-    const ALL_ACCOUNTS = REAL_BANKS.concat(["TDC BNC", "TDC Venezuela", "TDC Soy Techno", "Caja USD"]);
-
-    const NO_COMMISSION_CATEGORIES = new Set([
-      "Saldo Inicial",
-      "Reverso / Anulación",
-      "Comisiones Bancarias",
-      "Débitos por el Banco sin Comisión",
-      "trans/cta",
-      "Transferencia entre Cuentas Propias",
-      "Retiro Efectivo Bs",
-      "Mesada Zoe (Mercantil)",
-      "Mesada Amy (Mercantil)",
-      "Efectivo Bs Bono",
-      "Avance Efectivo TDC",
-      "Compra Dólares Efectivo",
-      "Gasto en Dólares Efectivo"
-    ]);
-
-    const RECONCILED_RULE_COMMISSIONS_BY_BANK = {
-      "Banesco": [
-        { id: "rule_banesco_1", date: "2026-11-27", bank: "Banesco", amount: 16.80, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_2", date: "2026-11-25", bank: "Banesco", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_3", date: "2026-11-24", bank: "Banesco", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_4", date: "2026-11-24", bank: "Banesco", amount: 38.10, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_5", date: "2026-11-24", bank: "Banesco", amount: 27.50, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_6", date: "2026-11-18", bank: "Banesco", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_7", date: "2026-11-16", bank: "Banesco", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_8", date: "2026-11-12", bank: "Banesco", amount: 49.20, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_banesco_9", date: "2026-11-05", bank: "Banesco", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" }
-      ],
-      "Banco de Venezuela": [
-        { id: "rule_bdv_1", date: "2026-11-28", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_2", date: "2026-11-27", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_3", date: "2026-11-26", bank: "Banco de Venezuela", amount: 22.80, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_4", date: "2026-11-25", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_5", date: "2026-11-24", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_6", date: "2026-11-22", bank: "Banco de Venezuela", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_7", date: "2026-11-20", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_8", date: "2026-11-19", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_9", date: "2026-11-17", bank: "Banco de Venezuela", amount: 18.30, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_10", date: "2026-11-15", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_11", date: "2026-11-13", bank: "Banco de Venezuela", amount: 98.71, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_12", date: "2026-11-11", bank: "Banco de Venezuela", amount: 93.41, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_13", date: "2026-11-09", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_14", date: "2026-11-06", bank: "Banco de Venezuela", amount: 30.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_15", date: "2026-11-03", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_bdv_16", date: "2026-11-30", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (pago 6 canillas colinas)" },
-        { id: "rule_bdv_17", date: "2026-11-30", bank: "Banco de Venezuela", amount: 30.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (aporte sra eunice)" },
-        { id: "rule_bdv_18", date: "2026-11-30", bank: "Banco de Venezuela", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (aporte navidad la guaira)" },
-        { id: "rule_bdv_19", date: "2026-11-30", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (aporte compartir Amy)" }
-      ],
-      "Banco Provincial": [
-        { id: "rule_prov_1", date: "2026-11-27", bank: "Banco Provincial", amount: 53.79, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
-        { id: "rule_prov_2", date: "2026-11-23", bank: "Banco Provincial", amount: 138.95, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" }
-      ]
-    };
-
-    const RECONCILED_RULE_COMMISSIONS = Object.values(RECONCILED_RULE_COMMISSIONS_BY_BANK).flat();
-
-    let currentBcvRate = 36.50;
-    let manualCommissionOverride = false;
-
-    const initialBalancesOctober = [
-      { id: "init_oct_bancamiga", date: "2026-10-01", type: "ingreso", amount: 113295.37, bank: "Bancamiga", category: "Saldo Inicial", description: "Saldo inicial Bancamiga" },
-      { id: "init_oct_mercantil", date: "2026-10-01", type: "ingreso", amount: 28192.59, bank: "Banco Mercantil", category: "Saldo Inicial", description: "Saldo inicial Banco Mercantil" },
-      { id: "init_oct_bnc", date: "2026-10-01", type: "ingreso", amount: 399681.19, bank: "Banco Nacional de Crédito", category: "Saldo Inicial", description: "Saldo inicial BNC" },
-      { id: "init_oct_plaza", date: "2026-10-01", type: "ingreso", amount: 53409.48, bank: "Banco Plaza", category: "Saldo Inicial", description: "Saldo inicial Banco Plaza" },
-      { id: "init_oct_prov", date: "2026-10-01", type: "ingreso", amount: 253540.44, bank: "Banco Provincial", category: "Saldo Inicial", description: "Saldo inicial Banco Provincial" },
-      { id: "init_oct_bdv", date: "2026-10-01", type: "ingreso", amount: 40462.51, bank: "Banco de Venezuela", category: "Saldo Inicial", description: "Saldo inicial Banco de Venezuela (+18,00 Bs. ajuste inicial)" },
-      { id: "init_oct_banesco", date: "2026-10-01", type: "ingreso", amount: 1937.75, bank: "Banesco", category: "Saldo Inicial", description: "Saldo inicial Banesco" },
-      
-      { id: "init_oct_tdc_bnc", date: "2026-10-01", type: "ingreso", amount: 18409.93, bank: "TDC BNC", category: "Saldo Inicial", description: "Saldo disponible inicial TDC BNC" },
-      { id: "init_oct_tdc_ven", date: "2026-10-01", type: "ingreso", amount: 35109.00, bank: "TDC Venezuela", category: "Saldo Inicial", description: "Saldo disponible inicial TDC Venezuela" },
-      { id: "init_oct_tdc_tech", date: "2026-10-01", type: "ingreso", amount: 160000.00, bank: "TDC Soy Techno", category: "Saldo Inicial", description: "Saldo disponible inicial TDC Soy Techno" }
-    ];
-
-    let transactions = [...initialBalancesOctober];
-
-    function formatVES(val) {
-      return new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0);
-    }
-
-    function formatUSD(val) {
-      return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0);
-    }
-
-    function generateUniqueId() {
-      return 'tx_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
-    }
-
-    function toggleHistoryVisibility() {
-      const container = document.getElementById('historyTableContainer');
-      container.classList.toggle('hidden');
-    }
-
-    function toggleTargetCardField() {
-      const catElem = document.getElementById('categoryInput');
-      const cardContainer = document.getElementById('targetCardContainer');
-      if (!catElem || !cardContainer) return;
-
-      if (catElem.value === 'Pago TDC') {
-        cardContainer.style.display = 'block';
-      } else {
-        cardContainer.style.display = 'none';
-      }
-    }
-
-    function toggleDollarPurchaseFields() {
-      const isChecked = document.getElementById('isDollarPurchase').checked;
-      const fields = document.getElementById('dollarPurchaseFields');
-      const typeInput = document.getElementById('typeInput');
-      const categoryInput = document.getElementById('categoryInput');
-
-      if (isChecked) {
-        fields.style.display = 'block';
-        typeInput.value = 'egreso';
-        categoryInput.value = 'Compra Dólares Efectivo';
-      } else {
-        fields.style.display = 'none';
-      }
-      manualCommissionOverride = false;
-      autoCalculateRules();
-    }
-
-    function calculateDollarPurchase() {
-      const usd = parseFloat(document.getElementById('usdAmount').value) || 0;
-      const rate = parseFloat(document.getElementById('usdRate').value) || 0;
-      const totalBs = usd * rate;
-      document.getElementById('amountInput').value = totalBs > 0 ? totalBs.toFixed(2) : '';
-      manualCommissionOverride = false;
-      autoCalculateRules();
-    }
-
-    function computeCommissionByRules({ amount, type, channel = 'Pago Móvil', bank = 'Banco de Venezuela', category = 'Otros Gastos / Varios', targetCard = '', description = '', isExempt = false }) {
-      const val = parseFloat(amount) || 0;
-      const descLower = String(description || '').toLowerCase();
-      if (
-        isExempt ||
-        val <= 0 ||
-        type === 'ingreso' ||
-        channel !== 'Pago Móvil' ||
-        bank === 'Caja USD' ||
-        String(bank).startsWith('TDC') ||
-        NO_COMMISSION_CATEGORIES.has(category) ||
-        descLower.includes('maraplus') ||
-        descLower.includes('transferencia') ||
-        descLower.includes('transf.')
-      ) {
-        return 0;
-      }
-
-      if (category === 'Pago TDC') {
-        const isSameBank = (bank.includes("BNC") && targetCard.includes("BNC")) || 
-                           (bank.includes("Venezuela") && targetCard.includes("Venezuela"));
-        return isSameBank ? 0 : Number((val * 0.003).toFixed(2));
-      }
-
-      if (val < 5000) {
-        return 14.00;
-      }
-      return Number((val * 0.003).toFixed(2));
-    }
-
-    function onManualCommissionInput() {
-      manualCommissionOverride = true;
-    }
-
-    function autoCalculateRules() {
-      const amount = parseFloat(document.getElementById('amountInput').value) || 0;
-      const type = document.getElementById('typeInput').value;
-      const channel = document.getElementById('channelInput').value;
-      const bank = document.getElementById('bankInput').value;
-      const category = document.getElementById('categoryInput').value;
-      const targetCard = document.getElementById('targetCardInput').value;
-      const description = document.getElementById('descriptionInput').value;
-      const commissionInput = document.getElementById('commissionInput');
-      const isExempt = document.getElementById('exemptCommission').checked;
-
-      if (isExempt) {
-        manualCommissionOverride = false;
-        commissionInput.value = "0.00";
-        return;
-      }
-
-      if (manualCommissionOverride) return;
-
-      const calculated = computeCommissionByRules({ amount, type, channel, bank, category, targetCard, description, isExempt });
-      commissionInput.value = calculated.toFixed(2);
-    }
-
-    function updateUsdSummary() {
-      const base = parseFloat(document.getElementById('baseCountUsd').value) || 0;
-      const extra = parseFloat(document.getElementById('extraCountUsd').value) || 0;
-      
-      let totalUsd = base + extra;
-      transactions.forEach(t => {
-        if (t.bank === 'Caja USD' && t.type === 'ingreso' && t.date >= '2026-12-01') {
-          totalUsd += t.amount;
-        } else if (t.category === 'Gasto en Dólares Efectivo' && t.date >= '2026-12-01') {
-          totalUsd -= t.amount;
-        }
-      });
-      document.getElementById('cashUsdBalance').innerText = `$${formatUSD(totalUsd)}`;
-    }
-
-    async function fetchFromSheets() {
-      showSyncStatus("⏳ Sincronizando con Google Sheets...");
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-        const response = await fetch(APPS_SCRIPT_URL, { signal: controller.signal });
-        clearTimeout(timeoutId);
-
-        const data = await response.json();
-        if (Array.isArray(data)) {
-          const cloudTransactions = data.map((item, index) => {
-            let parsedAmount = 0;
-            if (typeof item.amount === 'number') {
-              parsedAmount = item.amount;
-            } else if (typeof item.amount === 'string') {
-              parsedAmount = parseFloat(item.amount.replace(/\./g, '').replace(',', '.')) || 0;
-            }
-
-            let rawBank = item.bank || 'Banco de Venezuela';
-            const bankLower = rawBank.toLowerCase();
-            if (bankLower.includes('venezuela') && !bankLower.includes('tdc')) rawBank = 'Banco de Venezuela';
-            if (bankLower.includes('banesco') && !bankLower.includes('tdc')) rawBank = 'Banesco';
-
-            let cat = item.category || 'Otros Gastos / Varios';
-            const catLower = cat.toLowerCase();
-            if (catLower.trim().includes('interes') || catLower.trim().includes('interés')) {
-              cat = 'Ingresos por Intereses';
-            } else if (catLower.includes('comision') || catLower.includes('comisión')) {
-              cat = 'Comisiones Bancarias';
-            }
-
-            let desc = item.description || '';
-            let type = item.type ? String(item.type).toLowerCase() : 'egreso';
-            let uniqueId = item.id ? String(item.id) : ('cloud_' + index + '_' + Math.random().toString(36).substr(2, 9));
-
-            return {
-              id: uniqueId,
-              date: item.date ? String(item.date).substring(0, 10) : new Date().toISOString().split('T')[0],
-              type: type,
-              amount: Math.abs(parsedAmount),
-              bank: rawBank,
-              category: cat,
-              description: desc
-            };
-          });
-
-          const validCloud = cloudTransactions.filter(t => {
-            if (!t.amount || t.amount <= 0) return false;
-            const desc = (t.description || '').toLowerCase();
-            const cat = (t.category || '').toLowerCase();
-            if (desc.includes('anulación') || desc.includes('anulacion') || desc.includes('reverso') || cat.includes('reverso')) {
-              return false;
-            }
-            if (cat.includes('comision') && desc.includes('maraplus')) {
-              return false;
-            }
-            return true;
-          });
-
-          transactions = [...initialBalancesOctober, ...validCloud];
-
-          showSyncStatus("✅ Sincronizado exitosamente con Google Sheets");
-          setTimeout(hideSyncStatus, 3000);
-        }
-      } catch (err) {
-        showSyncStatus("⚠️ Conexión lenta o sin red. Usando respaldo local.", true);
-        setTimeout(hideSyncStatus, 3000);
-      }
-      updateDashboard();
-    }
-
-    async function addTransaction(e) {
-      e.preventDefault();
-      autoCalculateRules();
-
-      const date = document.getElementById('dateInput').value;
-      const isDollar = document.getElementById('isDollarPurchase').checked;
-
-      let type = document.getElementById('typeInput').value;
-      let amount = parseFloat(document.getElementById('amountInput').value);
-      let commission = parseFloat(document.getElementById('commissionInput').value) || 0;
-      const bank = document.getElementById('bankInput').value;
-      let category = document.getElementById('categoryInput').value;
-      let description = document.getElementById('descriptionInput').value;
-      const targetCard = document.getElementById('targetCardInput').value;
-      const channel = document.getElementById('channelInput').value;
-      const isExempt = document.getElementById('exemptCommission').checked;
-      const usdAmountVal = isDollar ? (parseFloat(document.getElementById('usdAmount').value) || 0) : 0;
-
-      if (!date || isNaN(amount) || amount <= 0) return;
-
-      if (isDollar) {
-        const usd = document.getElementById('usdAmount').value;
-        const rate = document.getElementById('usdRate').value;
-        const provider = document.getElementById('usdProvider').value;
-        description = `Compra de $${usd} USD a tasa ${rate} a ${provider}`;
-      }
-
-      const baseId = generateUniqueId();
-      const finalDesc = category === 'Pago TDC' ? `Pago a ${targetCard} desde ${bank} (${description})` : description;
-      const activeCommission = (!isExempt && type === 'egreso' && commission > 0) ? Number(commission.toFixed(2)) : 0;
-
-      const newTx = {
-        id: baseId,
-        date,
-        type,
-        amount: amount,
-        usdAmount: usdAmountVal,
-        commission: activeCommission,
-        currency: bank === 'Caja USD' ? 'USD' : 'Bs',
-        bank,
-        category,
-        description: finalDesc
-      };
-
-      const batchToSend = [newTx];
-      transactions.push(newTx);
-
-      if (category === 'Pago TDC' && type === 'egreso') {
-        const tdcTx = {
-          id: baseId + '_tdc',
-          date,
-          type: 'ingreso',
-          amount: amount,
-          bank: targetCard,
-          category: 'Pago TDC',
-          description: `Abono recibido desde ${bank} (${description})`
-        };
-        transactions.push(tdcTx);
-        batchToSend.push(tdcTx);
-      }
-
-      if (activeCommission > 0) {
-        const commTx = {
-          id: baseId + '_comm',
-          date,
-          type: 'egreso',
-          amount: activeCommission,
-          bank,
-          category: 'Comisiones Bancarias',
-          description: `Comisión ${channel} por Bs. ${formatVES(amount)} (${finalDesc})`
-        };
-        transactions.push(commTx);
-        batchToSend.push(commTx);
-      }
-
-      if (isDollar && usdAmountVal > 0 && date >= '2026-12-01') {
-        const usdTx = {
-          id: baseId + '_usd',
-          date,
-          type: 'ingreso',
-          amount: usdAmountVal,
-          bank: 'Caja USD',
-          category: 'Compra Dólares Efectivo',
-          description: `Entrada en efectivo por compra (${finalDesc})`
-        };
-        transactions.push(usdTx);
-        batchToSend.push(usdTx);
-      }
-
-      try {
-        for (const item of batchToSend) {
-          await fetch(APPS_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(item)
-          });
-        }
-      } catch (err) {
-        console.error("Error guardando transacción en Sheets:", err);
-      }
-
-      manualCommissionOverride = false;
-      document.getElementById('transactionForm').reset();
-      document.getElementById('isDollarPurchase').checked = false;
-      document.getElementById('commissionInput').value = "0.00";
-      toggleDollarPurchaseFields();
-      toggleTargetCardField();
-      setDefaultDate();
-      updateDashboard();
-    }
-
-    async function reverseTransaction(id) {
-      const txToReverse = transactions.find(t => t.id === id);
-      if (!txToReverse) return;
-
-      if (!confirm(`⚠️ ¿Deseas eliminar permanentemente la transacción de ${txToReverse.bank} por ${txToReverse.bank === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(txToReverse.amount)} (${txToReverse.description}) de la pantalla y de Google Sheets?`)) {
-        return;
-      }
-
-      transactions = transactions.filter(t => t.id !== id);
-      updateDashboard();
-
-      try {
-        await fetch(APPS_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'delete', id: id })
-        });
-        alert("✅ Transacción eliminada exitosamente.");
-      } catch (err) {
-        console.error("Error al eliminar en Google Sheets:", err);
-        alert("⚠️ Eliminado localmente. Si vuelve a aparecer al sincronizar, recuerda borrar la fila en tu hoja de Google Sheets.");
-      }
-    }
-
-    async function fetchBCVRate() {
-      const rateDisplay = document.getElementById('bcvRate');
-      rateDisplay.innerText = "Consultando...";
-      try {
-        const response = await fetch('https://ve.dolarapi.com/v1/dolares/oficial');
-        const data = await response.json();
-        if (data && (data.promedio || data.price)) {
-          currentBcvRate = data.promedio || data.price;
-          rateDisplay.innerText = formatVES(currentBcvRate);
-        } else {
-          throw new Error("Estructura no válida");
-        }
-      } catch (err) {
-        rateDisplay.innerText = formatVES(currentBcvRate);
-      }
-      updateDashboard();
-    }
-
-    function setDefaultDate() {
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('dateInput').value = today;
-      document.getElementById('reportStartDate').value = "2026-12-01";
-      document.getElementById('reportEndDate').value = today;
-      onReportTypeChange();
-    }
-
-    function showSyncStatus(msg, isError = false) {
-      const statusEl = document.getElementById('syncStatus');
-      statusEl.classList.remove('hidden', 'bg-blue-900/40', 'border-blue-700', 'text-blue-200', 'bg-rose-900/40', 'border-rose-700', 'text-rose-200');
-      statusEl.classList.add(isError ? 'bg-rose-900/40' : 'bg-blue-900/40', isError ? 'border-rose-700' : 'border-blue-700', isError ? 'text-rose-200' : 'text-blue-200');
-      statusEl.innerHTML = msg;
-    }
-
-    function hideSyncStatus() {
-      document.getElementById('syncStatus').classList.add('hidden');
-    }
-
-    function populateCommissionBankSelect() {
-      const commSelect = document.getElementById('commissionBankSelect');
-      if (!commSelect) return;
-      const prevVal = commSelect.value;
-      commSelect.innerHTML = '<option value="ALL">Todos los Bancos / Cuentas</option>';
-
-      const dynamicBanks = [...new Set(transactions.map(t => t.bank).filter(Boolean))];
-      const orderedBanks = [...new Set([...ALL_ACCOUNTS, ...dynamicBanks])].filter(b => b !== 'Caja USD');
-
-      orderedBanks.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b;
-        opt.innerText = b;
-        commSelect.appendChild(opt);
-      });
-
-      if (prevVal && [...commSelect.options].some(o => o.value === prevVal)) {
-        commSelect.value = prevVal;
-      }
-    }
-
-    function onReportSubSelectChange() {
-      const reportType = document.getElementById('reportTypeSelect').value;
-      const subSelect = document.getElementById('reportSubSelect').value;
-      const commContainer = document.getElementById('commissionBankFilterContainer');
-
-      if (reportType === 'categoria_especifica' && subSelect === 'Comisiones Bancarias') {
-        populateCommissionBankSelect();
-        commContainer.style.display = 'block';
-      } else {
-        commContainer.style.display = 'none';
-      }
-    }
-
-    function onReportTypeChange() {
-      const reportType = document.getElementById('reportTypeSelect').value;
-      const container = document.getElementById('subFilterContainer');
-      const label = document.getElementById('subFilterLabel');
-      const select = document.getElementById('reportSubSelect');
-      select.innerHTML = '';
-
-      if (reportType === 'banco_especifico') {
-        container.style.display = 'block';
-        label.innerText = "Seleccionar Banco / TDC / Caja";
-        ALL_ACCOUNTS.forEach(b => {
-          const opt = document.createElement('option');
-          opt.value = b;
-          opt.innerText = b;
-          select.appendChild(opt);
-        });
-      } else if (reportType === 'categoria_especifica') {
-        container.style.display = 'block';
-        label.innerText = "Seleccionar Categoría Real";
-        const cats = [...new Set([...transactions.map(t => t.category), 'Comisiones Bancarias'])].filter(c => c && c !== 'Saldo Inicial' && c !== 'Reverso / Anulación').sort();
-        cats.forEach(c => {
-          const opt = document.createElement('option');
-          opt.value = c;
-          opt.innerText = c;
-          select.appendChild(opt);
-        });
-      } else {
-        container.style.display = 'none';
-      }
-      onReportSubSelectChange();
-    }
-
-    function getReconciledRuleCommissionsForBank(bankName, startDate = '2026-11-01', endDate = '2026-11-30') {
-      if (!bankName) return [];
-      const bankItems = RECONCILED_RULE_COMMISSIONS_BY_BANK[bankName] || [];
-      return bankItems.filter(rc =>
-        rc.date >= startDate &&
-        rc.date <= endDate
-      );
-    }
-
-    function getBankClosingBalanceBeforeDec(bankName) {
-      const bankTx = transactions.filter(t => t.bank && t.bank.toLowerCase() === bankName.toLowerCase() && (t.amount || 0) > 0);
-      const priorToDec = bankTx.filter(t => t.date <= '2026-11-30');
-
-      const netFromTx = priorToDec.filter(t => t.type === 'ingreso').reduce((a, b) => a + b.amount, 0)
-                      - priorToDec.filter(t => t.type === 'egreso').reduce((a, b) => a + b.amount, 0);
-
-      const novRuleComms = getReconciledRuleCommissionsForBank(bankName, '2026-11-01', '2026-11-30')
-        .reduce((a, r) => a + r.amount, 0);
-
-      return netFromTx - novRuleComms;
-    }
-
-    function updateDashboard() {
-      renderBankBalances();
-      renderCreditCards();
-      renderTransactionHistory();
-      updateUsdSummary();
-      populateCommissionBankSelect();
-    }
-
-    function renderBankBalances() {
-      const tableBody = document.getElementById('bankBalancesTable');
-      tableBody.innerHTML = '';
-
-      let totalAllBanksBs = 0;
-
-      REAL_BANKS.forEach(bank => {
-        const openingBalanceDec = getBankClosingBalanceBeforeDec(bank);
-
-        const decTx = transactions.filter(t =>
-          t.bank &&
-          t.bank.toLowerCase() === bank.toLowerCase() &&
-          t.date >= '2026-12-01' &&
-          t.category !== 'Saldo Inicial' &&
-          (t.amount || 0) > 0
-        );
-
-        const transCtaIngreso = decTx.filter(t => t.category === 'trans/cta' && t.type === 'ingreso').reduce((acc, t) => acc + t.amount, 0);
-        const transCtaEgreso = decTx.filter(t => t.category === 'trans/cta' && t.type === 'egreso').reduce((acc, t) => acc + t.amount, 0);
-        const transCtaNeto = transCtaIngreso - transCtaEgreso;
-
-        const ingresos = decTx.filter(t => t.type === 'ingreso' && t.category !== 'trans/cta').reduce((acc, t) => acc + t.amount, 0);
-        const egresos = decTx.filter(t => t.type === 'egreso' && t.category !== 'Comisiones Bancarias' && t.category !== 'trans/cta').reduce((acc, t) => acc + t.amount, 0);
-        const comisiones = decTx.filter(t => t.type === 'egreso' && t.category === 'Comisiones Bancarias').reduce((acc, t) => acc + t.amount, 0);
-
-        const balance = openingBalanceDec + transCtaNeto + ingresos - egresos - comisiones;
-        totalAllBanksBs += balance;
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="p-2 md:p-3 font-medium text-slate-200">${bank}</td>
-          <td class="p-2 md:p-3 text-right text-slate-300">Bs. ${formatVES(openingBalanceDec)}</td>
-          <td class="p-2 md:p-3 text-right ${transCtaNeto >= 0 ? 'text-purple-300' : 'text-rose-300'}">Bs. ${formatVES(transCtaNeto)}</td>
-          <td class="p-2 md:p-3 text-right text-emerald-400">Bs. ${formatVES(ingresos)}</td>
-          <td class="p-2 md:p-3 text-right text-rose-400">Bs. ${formatVES(egresos)}</td>
-          <td class="p-2 md:p-3 text-right text-amber-300 font-bold">Bs. ${formatVES(comisiones)}</td>
-          <td class="p-2 md:p-3 text-right font-bold ${balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
-            Bs. ${formatVES(balance)}
-          </td>
-        `;
-        tableBody.appendChild(tr);
-      });
-
-      const equivalentUSD = currentBcvRate > 0 ? (totalAllBanksBs / currentBcvRate) : 0;
-      const now = new Date();
-      const days = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-      const dayName = days[now.getDay()];
-      const formattedDate = `${dayName} ${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth()+1).padStart(2, '0')}-${now.getFullYear()}`;
-
-      const summaryBox = document.getElementById('specialTotalSummary');
-      summaryBox.innerHTML = `
-        📌 <strong>Resumen General (Diciembre):</strong> Para el día <span class="capitalize font-bold text-amber-300">${formattedDate}</span>, 
-        la disponibilidad en cuentas líquidas es de <strong class="text-white">Bs. ${formatVES(totalAllBanksBs)}</strong> 
-        (<strong class="text-white">$${formatUSD(equivalentUSD)} USD</strong> a tasa BCV de <strong>${formatVES(currentBcvRate)} Bs.</strong>).
-      `;
-    }
-
-    function renderCreditCards() {
-      const tableBody = document.getElementById('creditCardsTable');
-      tableBody.innerHTML = '';
-
-      let totalLimit = 0;
-      let totalAvailable = 0;
-
-      CREDIT_CARDS_CONFIG.forEach(cardObj => {
-        const tdc = cardObj.name;
-        const limit = cardObj.limit;
-        totalLimit += limit;
-
-        const tdcTx = transactions.filter(t => t.bank && t.bank.toLowerCase() === tdc.toLowerCase());
-        const priorToDec = tdcTx.filter(t => t.date <= '2026-11-30');
-        let openingTdc = priorToDec.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0) - priorToDec.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
-
-        const decTdc = tdcTx.filter(t => t.date >= '2026-12-01' && t.category !== 'Saldo Inicial');
-        const pagos = decTdc.filter(t => t.type === 'ingreso').reduce((acc, t) => acc + t.amount, 0);
-        const consumos = decTdc.filter(t => t.type === 'egreso').reduce((acc, t) => acc + t.amount, 0);
-        
-        let currentAvailable = openingTdc + pagos - consumos;
-        
-        let isSobregiro = false;
-        if (tdc === 'TDC BNC' && currentAvailable > limit) {
-          isSobregiro = true;
-        }
-
-        totalAvailable += currentAvailable;
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="p-2 md:p-3 font-medium text-amber-300">
-            ${tdc} ${isSobregiro ? '<span class="text-[10px] bg-rose-900 text-rose-200 px-1.5 py-0.5 rounded ml-1">Sobregiro</span>' : ''}
-          </td>
-          <td class="p-2 md:p-3 text-right text-slate-300">Bs. ${formatVES(limit)}</td>
-          <td class="p-2 md:p-3 text-right text-emerald-400">+ Bs. ${formatVES(pagos)}</td>
-          <td class="p-2 md:p-3 text-right text-rose-400">- Bs. ${formatVES(consumos)}</td>
-          <td class="p-2 md:p-3 text-right font-bold ${currentAvailable >= 0 ? 'text-amber-400' : 'text-rose-400'}">
-            Bs. ${formatVES(currentAvailable)}
-          </td>
-        `;
-        tableBody.appendChild(tr);
-      });
-
-      document.getElementById('tdcTotalSummary').innerHTML = `
-        💳 <strong>Límite Consolidado:</strong> Bs. ${formatVES(totalLimit)} | 
-        Disponible Actual: <strong class="text-white">Bs. ${formatVES(totalAvailable)}</strong>
-      `;
-    }
-
-    function formatDateToDDMMYYYY(dateStr) {
-      if (!dateStr) return '';
-      const parts = dateStr.split('-');
-      if (parts.length === 3) {
-        return `${parts[2]}-${parts[1]}-${parts[0]}`;
-      }
-      return dateStr;
-    }
-
-    function generateReport() {
-      const reportType = document.getElementById('reportTypeSelect').value;
-      const subSelect = document.getElementById('reportSubSelect').value;
-      const commBankFilter = document.getElementById('commissionBankSelect') ? document.getElementById('commissionBankSelect').value : 'ALL';
-      const startDate = document.getElementById('reportStartDate').value;
-      const endDate = document.getElementById('reportEndDate').value;
-      const outputArea = document.getElementById('reportOutputArea');
-
-      if (!startDate || !endDate) {
-        alert("Por favor seleccione fecha inicial y fecha final.");
-        return;
-      }
-
-      const filteredTx = transactions.filter(t => t.date >= startDate && t.date <= endDate && (t.amount || 0) > 0);
-      const formattedStartDate = formatDateToDDMMYYYY(startDate);
-      const formattedEndDate = formatDateToDDMMYYYY(endDate);
-
-      const titleText =
-        reportType === 'banco_especifico' ? 'Banco / TDC / Caja: ' + subSelect :
-        reportType === 'categoria_especifica'
-          ? ('Categoría: ' + subSelect + (subSelect === 'Comisiones Bancarias' && commBankFilter !== 'ALL' ? ' | Banco: ' + commBankFilter : '')) :
-        reportType === 'categorias' ? 'Reporte General por Categorías' :
-        reportType === 'bancos' ? 'Resumen y Auditoría de Todos los Bancos' :
-        'Historial Completo de Transacciones';
-
-      let html = `
-        <div class="p-3 md:p-4 bg-slate-900 rounded-xl border border-slate-700 space-y-4">
-          <div class="border-b border-slate-700 pb-2 flex flex-wrap justify-between items-center gap-2">
-            <h3 class="font-bold text-amber-300 text-sm md:text-base uppercase">
-              Reporte: ${titleText}
-            </h3>
-            <span class="text-xs text-slate-400">Desde: ${formattedStartDate} Hasta: ${formattedEndDate}</span>
-          </div>
-      `;
-
-      if (reportType === 'banco_especifico') {
-        const bankAll = transactions.filter(t => t.bank && t.bank.toLowerCase() === subSelect.toLowerCase() && (t.amount || 0) > 0);
-        
-        let openingBalance = 0;
-        if (subSelect !== 'Caja USD') {
-          const priorTx = bankAll.filter(t => t.date < startDate || (t.date === startDate && t.category === 'Saldo Inicial'));
-          const priorNet = priorTx.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0) - priorTx.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
-          const priorRuleComm = (startDate > '2026-11-01')
-            ? getReconciledRuleCommissionsForBank(subSelect, '2026-11-01', startDate < '2026-12-01' ? startDate : '2026-11-30').reduce((a,b)=>a+b.amount,0)
-            : 0;
-          openingBalance = priorNet - priorRuleComm;
-        }
-
-        const rangeTx = bankAll.filter(t => t.date >= startDate && t.date <= endDate && t.category !== 'Saldo Inicial').sort((a,b)=>new Date(b.date) - new Date(a.date));
-
-        const transCtaIngreso = rangeTx.filter(t => t.type === 'ingreso' && t.category === 'trans/cta').reduce((a,b)=>a+b.amount,0);
-        const ingresosOrdinarios = rangeTx.filter(t => t.type === 'ingreso' && t.category !== 'trans/cta').reduce((a,b)=>a+b.amount,0);
-        const subTotalIngresos = openingBalance + transCtaIngreso + ingresosOrdinarios;
-
-        const pagoTdcEgr = rangeTx.filter(t => t.type === 'egreso' && t.category === 'Pago TDC').reduce((a,b)=>a+b.amount,0);
-        const transOpEgr = rangeTx.filter(t => t.type === 'egreso' && (['Transferencia entre Cuentas Propias', 'trans/cta', 'Mesada Zoe (Mercantil)', 'Mesada Amy (Mercantil)', 'Efectivo Bs Bono', 'Retiro Efectivo Bs', 'Avance Efectivo TDC'].includes(t.category))).reduce((a,b)=>a+b.amount,0);
-        
-        const vehiculoCategories = ['Gasolina', 'Mantenimiento Renault', 'Póliza / RCV / Multa / Licencia'];
-        const vehiculoEgr = rangeTx.filter(t => t.type === 'egreso' && vehiculoCategories.includes(t.category)).reduce((a,b)=>a+b.amount,0);
-        
-        const telecomEgr = rangeTx.filter(t => t.type === 'egreso' && t.category.startsWith('Telecom')).reduce((a,b)=>a+b.amount,0);
-        
-        const recordedComm = rangeTx.filter(t => t.type === 'egreso' && t.category === 'Comisiones Bancarias').reduce((a,b)=>a+b.amount,0);
-        const ruleCommList = getReconciledRuleCommissionsForBank(subSelect, startDate, endDate);
-        const ruleCommTotal = ruleCommList.reduce((a,b)=>a+b.amount,0);
-        const comisionesBancarias = recordedComm + ruleCommTotal;
-        
-        const generalGastosEgr = rangeTx.filter(t => t.type === 'egreso' && t.category !== 'Pago TDC' && !['Transferencia entre Cuentas Propias', 'trans/cta', 'Mesada Zoe (Mercantil)', 'Mesada Amy (Mercantil)', 'Efectivo Bs Bono', 'Retiro Efectivo Bs', 'Avance Efectivo TDC'].includes(t.category) && !vehiculoCategories.includes(t.category) && !t.category.startsWith('Telecom') && t.category !== 'Comisiones Bancarias').reduce((a,b)=>a+b.amount,0);
-
-        const subTotalEgresos = pagoTdcEgr + transOpEgr + vehiculoEgr + telecomEgr + generalGastosEgr + comisionesBancarias;
-        const closingBalance = subTotalIngresos - subTotalEgresos;
-
-        html += `
-          <div class="bg-slate-800 p-3 md:p-4 rounded-xl border border-slate-700 space-y-2 mb-4 text-xs md:text-sm">
-            <div class="flex justify-between py-1 border-b border-slate-700"><span class="text-slate-300 font-medium">Saldo Inicial (${formattedStartDate})</span><strong class="text-slate-100">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(openingBalance)}</strong></div>
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-purple-300">+ trans/cta (Traspasos Propios)</span><strong class="text-purple-300">Bs. ${formatVES(transCtaIngreso)}</strong></div>
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-emerald-400">+ Ingresos Ordinarios / Cobros</span><strong class="text-emerald-400">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(ingresosOrdinarios)}</strong></div>
-            <div class="flex justify-between py-1 border-b-2 border-slate-600 font-bold bg-slate-900/40 px-2 rounded"><span class="text-emerald-300">= Sub Total Ingresos & Entradas</span><span class="text-emerald-300">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(subTotalIngresos)}</span></div>
-
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-rose-400">- Pago Tarjeta de Crédito</span><strong class="text-rose-400">Bs. ${formatVES(pagoTdcEgr)}</strong></div>
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-rose-400">- Trans / Operaciones</span><strong class="text-rose-400">Bs. ${formatVES(transOpEgr)}</strong></div>
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-rose-400">- Vehículo</span><strong class="text-rose-400">Bs. ${formatVES(vehiculoEgr)}</strong></div>
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-rose-400">- Telecomunicaciones e Internet</span><strong class="text-rose-400">Bs. ${formatVES(telecomEgr)}</strong></div>
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-rose-400">- Egresos / Gastos Generales</span><strong class="text-rose-400">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(generalGastosEgr)}</strong></div>
-            <div class="flex justify-between py-1 border-b border-slate-700 pl-3 md:pl-4"><span class="text-amber-400">- Comisiones Bancarias</span><strong class="text-amber-400">Bs. ${formatVES(comisionesBancarias)}</strong></div>
-            <div class="flex justify-between py-1 border-b-2 border-slate-600 font-bold bg-slate-900/40 px-2 rounded"><span class="text-rose-300">= Sub Total Egresos & Salidas</span><span class="text-rose-300">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(subTotalEgresos)}</span></div>
-
-            <div class="flex justify-between py-2 text-sm md:text-base font-extrabold bg-amber-950/40 border border-amber-500/50 px-3 rounded-lg"><span class="text-amber-300">= Saldo Final al ${formattedEndDate}</span><span class="text-amber-300">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(closingBalance)}</span></div>
-          </div>
-
-          <div class="overflow-x-auto max-h-[500px]">
-            <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse whitespace-nowrap">
-              <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
-                <tr>
-                  <th class="p-2 md:p-3 border border-slate-700">Fecha</th>
-                  <th class="p-2 md:p-3 border border-slate-700">Categoría</th>
-                  <th class="p-2 md:p-3 border border-slate-700">Descripción</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Ingreso (+)</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Egreso (-)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-        `;
-
-        const combinedBankRows = [
-          ...rangeTx.map(t => ({ ...t })),
-          ...ruleCommList.map(rc => ({
-            id: rc.id,
-            date: rc.date,
-            type: 'egreso',
-            amount: rc.amount,
-            bank: rc.bank,
-            category: rc.category,
-            description: rc.description
-          }))
-        ].sort((a,b)=>new Date(b.date) - new Date(a.date));
-
-        if (combinedBankRows.length === 0) {
-          html += `<tr><td colspan="5" class="p-4 text-center text-slate-400">No hay movimientos registrados en este rango de fechas.</td></tr>`;
-        } else {
-          combinedBankRows.forEach(t => {
-            const isIngreso = t.type === 'ingreso';
-            const amount = t.amount;
-            const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
-
-            html += `
-              <tr>
-                <td class="p-2 md:p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
-                <td class="p-2 md:p-3 border border-slate-700 font-bold ${t.category === 'trans/cta' ? 'text-purple-400' : 'text-amber-300'}">${t.category}</td>
-                <td class="p-2 md:p-3 border border-slate-700 text-slate-300">${t.description}</td>
-                <td class="p-2 md:p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
-                <td class="p-2 md:p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
-              </tr>
-            `;
-          });
-        }
-        html += `</tbody></table></div>`;
-
-      } else if (reportType === 'categoria_especifica') {
-        const isCommCategory = subSelect.toLowerCase().trim() === 'comisiones bancarias';
-        let catTx = filteredTx.filter(t => t.category && t.category.toLowerCase().trim() === subSelect.toLowerCase().trim() && t.category !== 'Saldo Inicial' && t.category !== 'Reverso / Anulación');
-
-        if (isCommCategory && commBankFilter !== 'ALL') {
-          catTx = catTx.filter(t => t.bank && t.bank.toLowerCase() === commBankFilter.toLowerCase());
-        }
-
-        let extraRuleRows = [];
-        if (isCommCategory) {
-          extraRuleRows = RECONCILED_RULE_COMMISSIONS.filter(rc =>
-            rc.date >= startDate &&
-            rc.date <= endDate &&
-            (commBankFilter === 'ALL' || rc.bank.toLowerCase() === commBankFilter.toLowerCase())
-          ).map(rc => ({
-            id: rc.id,
-            date: rc.date,
-            type: 'egreso',
-            amount: rc.amount,
-            bank: rc.bank,
-            category: rc.category,
-            description: rc.description
-          }));
-        }
-
-        const mergedRows = [...catTx, ...extraRuleRows].sort((a,b) => new Date(b.date) - new Date(a.date));
-        const totalIng = mergedRows.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0);
-        const totalEgr = mergedRows.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
-
-        html += `
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-800 p-4 rounded-xl text-center mb-4 border border-slate-700">
-            <div><span class="text-xs text-slate-400 block uppercase">Total Ingresos</span><strong class="text-emerald-400">Bs. ${formatVES(totalIng)}</strong></div>
-            <div><span class="text-xs text-slate-400 block uppercase">Total Egresos</span><strong class="text-rose-400">Bs. ${formatVES(totalEgr)}</strong></div>
-          </div>
-          <div class="overflow-x-auto max-h-[600px]">
-            <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse whitespace-nowrap">
-              <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
-                <tr>
-                  <th class="p-2 md:p-3 border border-slate-700">Fecha</th>
-                  <th class="p-2 md:p-3 border border-slate-700">Banco / Cuenta</th>
-                  <th class="p-2 md:p-3 border border-slate-700">Descripción</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Ingreso (+)</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Egreso (-)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-        `;
-        if (mergedRows.length === 0) {
-          html += `<tr><td colspan="5" class="p-4 text-center text-slate-400">No se encontraron movimientos para "${subSelect}"${isCommCategory && commBankFilter !== 'ALL' ? ' en ' + commBankFilter : ''} en las fechas seleccionadas.</td></tr>`;
-        } else {
-          mergedRows.forEach(t => {
-            const isIngreso = t.type === 'ingreso';
-            const amount = t.amount;
-            const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
-            html += `
-              <tr>
-                <td class="p-2 md:p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
-                <td class="p-2 md:p-3 border border-slate-700 text-slate-200 font-medium">${t.bank}</td>
-                <td class="p-2 md:p-3 border border-slate-700 text-slate-300">${t.description}</td>
-                <td class="p-2 md:p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
-                <td class="p-2 md:p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
-              </tr>
-            `;
-          });
-        }
-        html += `</tbody></table></div>`;
-
-      } else if (reportType === 'categorias') {
-        let catSummary = {};
-        filteredTx.forEach(t => {
-          if (t.category === 'Saldo Inicial' || t.category === 'Reverso / Anulación' || t.bank === 'Caja USD') return;
-          if (!catSummary[t.category]) catSummary[t.category] = { ingresos: 0, egresos: 0 };
-          if (t.type === 'ingreso') catSummary[t.category].ingresos += t.amount;
-          else catSummary[t.category].egresos += t.amount;
-        });
-
-        RECONCILED_RULE_COMMISSIONS.filter(rc => rc.date >= startDate && rc.date <= endDate).forEach(rc => {
-          if (!catSummary['Comisiones Bancarias']) catSummary['Comisiones Bancarias'] = { ingresos: 0, egresos: 0 };
-          catSummary['Comisiones Bancarias'].egresos += rc.amount;
-        });
-
-        html += `
-          <div class="overflow-x-auto max-h-[600px]">
-            <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse whitespace-nowrap">
-              <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
-                <tr>
-                  <th class="p-2 md:p-3 border border-slate-700">Categoría</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Total Ingresos</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Total Egresos</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Neto (Bs.)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-        `;
-        Object.keys(catSummary).sort().forEach(c => {
-          let item = catSummary[c];
-          let neto = item.ingresos - item.egresos;
-          html += `
-            <tr>
-              <td class="p-2 md:p-3 border border-slate-700 font-medium ${c === 'trans/cta' ? 'text-purple-400 font-bold' : 'text-amber-300'}">${c}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-emerald-400">Bs. ${formatVES(item.ingresos)}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-rose-400">Bs. ${formatVES(item.egresos)}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 font-bold ${neto >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Bs. ${formatVES(neto)}</td>
-            </tr>
-          `;
-        });
-        html += `</tbody></table></div>`;
-
-      } else if (reportType === 'bancos') {
-        html += `
-          <div class="overflow-x-auto max-h-[600px]">
-            <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse whitespace-nowrap">
-              <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
-                <tr>
-                  <th class="p-2 md:p-3 border border-slate-700">Banco</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Saldo Inicial</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">trans/cta</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Ingresos</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Egresos</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Comisiones</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Saldo Final</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-        `;
-        REAL_BANKS.forEach(bank => {
-          const bankAll = transactions.filter(t => t.bank && t.bank.toLowerCase() === bank.toLowerCase() && (t.amount || 0) > 0);
-          const priorTx = bankAll.filter(t => t.date < startDate || (t.date === startDate && t.category === 'Saldo Inicial'));
-          const priorNet = priorTx.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0) - priorTx.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
-          const priorRuleComm = (startDate > '2026-11-01')
-            ? getReconciledRuleCommissionsForBank(bank, '2026-11-01', startDate < '2026-12-01' ? startDate : '2026-11-30').reduce((a,b)=>a+b.amount,0)
-            : 0;
-          const openBal = priorNet - priorRuleComm;
-
-          const rTx = bankAll.filter(t => t.date >= startDate && t.date <= endDate && t.category !== 'Saldo Inicial');
-          const tCta = rTx.filter(t => t.category === 'trans/cta' && t.type === 'ingreso').reduce((a,b)=>a+b.amount,0)
-                     - rTx.filter(t => t.category === 'trans/cta' && t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
-          const ing = rTx.filter(t => t.type === 'ingreso' && t.category !== 'trans/cta').reduce((a,b)=>a+b.amount,0);
-          const egr = rTx.filter(t => t.type === 'egreso' && t.category !== 'Comisiones Bancarias' && t.category !== 'trans/cta').reduce((a,b)=>a+b.amount,0);
-          const commRec = rTx.filter(t => t.type === 'egreso' && t.category === 'Comisiones Bancarias').reduce((a,b)=>a+b.amount,0);
-          const commRule = getReconciledRuleCommissionsForBank(bank, startDate, endDate).reduce((a,b)=>a+b.amount,0);
-          const comm = commRec + commRule;
-          const endBal = openBal + tCta + ing - egr - comm;
-
-          html += `
-            <tr>
-              <td class="p-2 md:p-3 border border-slate-700 font-medium text-slate-200">${bank}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-slate-300">Bs. ${formatVES(openBal)}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 ${tCta >= 0 ? 'text-purple-300' : 'text-rose-300'}">Bs. ${formatVES(tCta)}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-emerald-400">Bs. ${formatVES(ing)}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-rose-400">Bs. ${formatVES(egr)}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-amber-300 font-bold">Bs. ${formatVES(comm)}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 font-bold ${endBal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Bs. ${formatVES(endBal)}</td>
-            </tr>
-          `;
-        });
-        html += `</tbody></table></div>`;
-
-      } else {
-        const allWithRules = [
-          ...filteredTx,
-          ...RECONCILED_RULE_COMMISSIONS.filter(rc => rc.date >= startDate && rc.date <= endDate).map(rc => ({
-            id: rc.id,
-            date: rc.date,
-            type: 'egreso',
-            amount: rc.amount,
-            bank: rc.bank,
-            category: rc.category,
-            description: rc.description
-          }))
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyNPX5-htyZZBUmgDMT7-K0KNDh6wD9pkHtX9FLK3ysEr5xMQynJd_bsFkuqDyw7qYV/exec";
+
+        const REAL_BANKS = [
+            "Bancamiga",
+            "Banco Mercantil",
+            "Banco Nacional de Crédito",
+            "Banco Plaza",
+            "Banco Provincial",
+            "Banco de Venezuela",
+            "Banesco"
         ];
-        const sorted = allWithRules.sort((a,b)=>new Date(b.date) - new Date(a.date));
-        html += `
-          <div class="overflow-x-auto max-h-[600px]">
-            <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse whitespace-nowrap">
-              <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
-                <tr>
-                  <th class="p-2 md:p-3 border border-slate-700">Fecha</th>
-                  <th class="p-2 md:p-3 border border-slate-700">Banco / Cuenta</th>
-                  <th class="p-2 md:p-3 border border-slate-700">Categoría</th>
-                  <th class="p-2 md:p-3 border border-slate-700">Descripción</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Ingreso (+)</th>
-                  <th class="p-2 md:p-3 text-right border border-slate-700">Egreso (-)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800">
-        `;
-        sorted.forEach(t => {
-          const isIngreso = t.type === 'ingreso';
-          const amount = t.amount;
-          const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
-          html += `
-            <tr>
-              <td class="p-2 md:p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
-              <td class="p-2 md:p-3 border border-slate-700 text-slate-200">${t.bank}</td>
-              <td class="p-2 md:p-3 border border-slate-700 ${t.category === 'trans/cta' ? 'text-purple-400 font-bold' : 'text-amber-300'}">${t.category}</td>
-              <td class="p-2 md:p-3 border border-slate-700 text-slate-300">${t.description}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
-              <td class="p-2 md:p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
-            </tr>
-          `;
-        });
-        html += `</tbody></table></div>`;
-      }
 
-      html += `</div>`;
-      outputArea.innerHTML = html;
-    }
+        const CREDIT_CARDS_CONFIG = [
+            { name: "TDC BNC", limit: 720000.00 },
+            { name: "TDC Soy Techno", limit: 160000.00 },
+            { name: "TDC Venezuela", limit: 119109.00 }
+        ];
 
-    function exportReportPDF() {
-      generateReport();
-      window.print();
-    }
+        const ALL_ACCOUNTS = REAL_BANKS.concat(["TDC BNC", "TDC Venezuela", "TDC Soy Techno", "Caja USD"]);
 
-    function renderTransactionHistory() {
-      const historyBody = document.getElementById('transactionHistoryTable');
-      historyBody.innerHTML = '';
+        const NO_COMMISSION_CATEGORIES = new Set([
+            "Saldo Inicial",
+            "Reverso / Anulación",
+            "Comisiones Bancarias",
+            "Débitos por el Banco sin Comisión",
+            "trans/cta",
+            "Transferencia entre Cuentas Propias",
+            "Retiro Efectivo Bs",
+            "Mesada Zoe (Mercantil)",
+            "Mesada Amy (Mercantil)",
+            "Efectivo Bs Bono",
+            "Avance Efectivo TDC",
+            "Compra Dólares Efectivo",
+            "Gasto en Dólares Efectivo"
+        ]);
 
-      const decTransactions = transactions.filter(t => t.date >= '2026-12-01' && t.category !== 'Saldo Inicial' && (t.amount || 0) > 0);
-      
-      const chronological = [...decTransactions].sort((a, b) => new Date(a.date) - new Date(b.date) || a.id.localeCompare(b.id));
+        const RECONCILED_RULE_COMMISSIONS_BY_BANK = {
+            "Banesco": [
+                { id: "rule_banesco_1", date: "2026-11-27", bank: "Banesco", amount: 16.80, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_2", date: "2026-11-25", bank: "Banesco", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_3", date: "2026-11-24", bank: "Banesco", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_4", date: "2026-11-24", bank: "Banesco", amount: 38.10, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_5", date: "2026-11-24", bank: "Banesco", amount: 27.50, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_6", date: "2026-11-18", bank: "Banesco", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_7", date: "2026-11-16", bank: "Banesco", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_8", date: "2026-11-12", bank: "Banesco", amount: 49.20, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_banesco_9", date: "2026-11-05", bank: "Banesco", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" }
+            ],
+            "Banco de Venezuela": [
+                { id: "rule_bdv_1", date: "2026-11-28", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_2", date: "2026-11-27", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_3", date: "2026-11-26", bank: "Banco de Venezuela", amount: 22.80, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_4", date: "2026-11-25", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_5", date: "2026-11-24", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_6", date: "2026-11-22", bank: "Banco de Venezuela", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_7", date: "2026-11-20", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_8", date: "2026-11-19", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_9", date: "2026-11-17", bank: "Banco de Venezuela", amount: 18.30, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_10", date: "2026-11-15", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_11", date: "2026-11-13", bank: "Banco de Venezuela", amount: 98.71, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_12", date: "2026-11-11", bank: "Banco de Venezuela", amount: 93.41, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_13", date: "2026-11-09", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_14", date: "2026-11-06", bank: "Banco de Venezuela", amount: 30.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_15", date: "2026-11-03", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_bdv_16", date: "2026-11-30", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (pago 6 canillas colinas)" },
+                { id: "rule_bdv_17", date: "2026-11-30", bank: "Banco de Venezuela", amount: 30.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (aporte sra eunice)" },
+                { id: "rule_bdv_18", date: "2026-11-30", bank: "Banco de Venezuela", amount: 15.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (aporte navidad la guaira)" },
+                { id: "rule_bdv_19", date: "2026-11-30", bank: "Banco de Venezuela", amount: 14.00, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (aporte compartir Amy)" }
+            ],
+            "Banco Provincial": [
+                { id: "rule_prov_1", date: "2026-11-27", bank: "Banco Provincial", amount: 53.79, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" },
+                { id: "rule_prov_2", date: "2026-11-23", bank: "Banco Provincial", amount: 138.95, category: "Comisiones Bancarias", description: "Comisión Pago Móvil (Regla automática)" }
+            ]
+        };
 
-      let runningBalances = {};
-      ALL_ACCOUNTS.forEach(b => {
-        runningBalances[b] = b === 'Caja USD' ? 0 : getBankClosingBalanceBeforeDec(b);
-      });
+        const RECONCILED_RULE_COMMISSIONS = Object.values(RECONCILED_RULE_COMMISSIONS_BY_BANK).flat();
 
-      const processedWithRunningBalance = chronological.map(t => {
-        let bankKey = t.bank;
-        let currentBal = runningBalances[bankKey] || 0;
-        if (t.type === 'ingreso') {
-          currentBal += t.amount;
-        } else {
-          currentBal -= t.amount;
+        let currentBcvRate = 36.50;
+        let manualCommissionOverride = false;
+
+        const initialBalancesOctober = [
+            { id: "init_oct_bancamiga", date: "2026-10-01", type: "ingreso", amount: 113295.37, bank: "Bancamiga", category: "Saldo Inicial", description: "Saldo inicial Bancamiga" },
+            { id: "init_oct_mercantil", date: "2026-10-01", type: "ingreso", amount: 28192.59, bank: "Banco Mercantil", category: "Saldo Inicial", description: "Saldo inicial Banco Mercantil" },
+            { id: "init_oct_bnc", date: "2026-10-01", type: "ingreso", amount: 399681.19, bank: "Banco Nacional de Crédito", category: "Saldo Inicial", description: "Saldo inicial BNC" },
+            { id: "init_oct_plaza", date: "2026-10-01", type: "ingreso", amount: 53409.48, bank: "Banco Plaza", category: "Saldo Inicial", description: "Saldo inicial Banco Plaza" },
+            { id: "init_oct_prov", date: "2026-10-01", type: "ingreso", amount: 253540.44, bank: "Banco Provincial", category: "Saldo Inicial", description: "Saldo inicial Banco Provincial" },
+            { id: "init_oct_bdv", date: "2026-10-01", type: "ingreso", amount: 40462.51, bank: "Banco de Venezuela", category: "Saldo Inicial", description: "Saldo inicial Banco de Venezuela (+18,00 Bs. ajuste inicial)" },
+            { id: "init_oct_banesco", date: "2026-10-01", type: "ingreso", amount: 1937.75, bank: "Banesco", category: "Saldo Inicial", description: "Saldo inicial Banesco" },
+            
+            { id: "init_oct_tdc_bnc", date: "2026-10-01", type: "ingreso", amount: 18409.93, bank: "TDC BNC", category: "Saldo Inicial", description: "Saldo disponible inicial TDC BNC" },
+            { id: "init_oct_tdc_ven", date: "2026-10-01", type: "ingreso", amount: 35109.00, bank: "TDC Venezuela", category: "Saldo Inicial", description: "Saldo disponible inicial TDC Venezuela" },
+            { id: "init_oct_tdc_tech", date: "2026-10-01", type: "ingreso", amount: 160000.00, bank: "TDC Soy Techno", category: "Saldo Inicial", description: "Saldo disponible inicial TDC Soy Techno" }
+        ];
+
+        let transactions = [...initialBalancesOctober];
+
+        function formatVES(val) {
+            return new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0);
         }
-        runningBalances[bankKey] = currentBal;
-        return { ...t, runningBalance: currentBal };
-      });
 
-      const displaySorted = processedWithRunningBalance.reverse();
+        function formatUSD(val) {
+            return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val || 0);
+        }
 
-      if (displaySorted.length === 0) {
-        historyBody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">No hay transacciones registradas en diciembre todavía.</td></tr>`;
-        return;
-      }
+        function generateUniqueId() {
+            return 'tx_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
 
-      displaySorted.forEach(t => {
-        const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="p-3 text-slate-300">${formatDateToDDMMYYYY(t.date)}</td>
-          <td class="p-3">
-            <span class="px-2 py-1 rounded text-xs font-bold uppercase ${t.type === 'ingreso' ? 'bg-emerald-900/60 text-emerald-300' : 'bg-rose-900/60 text-rose-300'}">
-              ${t.type}
-            </span>
-          </td>
-          <td class="p-3 text-slate-300">${t.bank}</td>
-          <td class="p-3 ${t.category === 'trans/cta' ? 'text-purple-400 font-bold' : 'text-amber-300/90 font-medium'}">${t.category}</td>
-          <td class="p-3 text-slate-400">${t.description}</td>
-          <td class="p-3 text-right font-bold ${t.type === 'ingreso' ? 'text-emerald-400' : 'text-rose-400'}">
-            ${t.type === 'ingreso' ? '+' : '-'} ${currSymbol} ${formatVES(t.amount)}
-          </td>
-          <td class="p-3 text-right font-extrabold text-cyan-300">
-            ${currSymbol} ${formatVES(t.runningBalance)}
-          </td>
-          <td class="p-3 text-right">
-            <button onclick="reverseTransaction('${t.id}')" title="Anular movimiento" class="btn-compact bg-rose-800 hover:bg-rose-700 active:scale-95 text-white px-2.5 py-1.5 rounded text-xs font-semibold transition">↩️ Anular</button>
-          </td>
-        `;
-        historyBody.appendChild(tr);
-      });
-    }
+        function toggleHistoryVisibility() {
+            const container = document.getElementById('historyTableContainer');
+            container.classList.toggle('hidden');
+        }
 
-    window.onload = () => {
-      setDefaultDate();
-      fetchBCVRate();
-      fetchFromSheets();
-      autoCalculateRules();
-    };
-  </script>
+        function toggleTargetCardField() {
+            const catElem = document.getElementById('categoryInput');
+            const cardContainer = document.getElementById('targetCardContainer');
+            if (!catElem || !cardContainer) return;
+
+            if (catElem.value === 'Pago TDC') {
+                cardContainer.style.display = 'block';
+            } else {
+                cardContainer.style.display = 'none';
+            }
+        }
+
+        function toggleDollarPurchaseFields() {
+            const isChecked = document.getElementById('isDollarPurchase').checked;
+            const fields = document.getElementById('dollarPurchaseFields');
+            const typeInput = document.getElementById('typeInput');
+            const categoryInput = document.getElementById('categoryInput');
+
+            if (isChecked) {
+                fields.style.display = 'block';
+                typeInput.value = 'egreso';
+                categoryInput.value = 'Compra Dólares Efectivo';
+            } else {
+                fields.style.display = 'none';
+            }
+            manualCommissionOverride = false;
+            autoCalculateRules();
+        }
+
+        function calculateDollarPurchase() {
+            const usd = parseFloat(document.getElementById('usdAmount').value) || 0;
+            const rate = parseFloat(document.getElementById('usdRate').value) || 0;
+            const totalBs = usd * rate;
+            document.getElementById('amountInput').value = totalBs > 0 ? totalBs.toFixed(2) : '';
+            manualCommissionOverride = false;
+            autoCalculateRules();
+        }
+
+        function computeCommissionByRules({ amount, type, channel = 'Pago Móvil', bank = 'Banco de Venezuela', category = 'Otros Gastos / Varios', targetCard = '', description = '', isExempt = false }) {
+            const val = parseFloat(amount) || 0;
+            const descLower = String(description || '').toLowerCase();
+            if (
+                isExempt ||
+                val <= 0 ||
+                type === 'ingreso' ||
+                channel !== 'Pago Móvil' ||
+                bank === 'Caja USD' ||
+                String(bank).startsWith('TDC') ||
+                NO_COMMISSION_CATEGORIES.has(category) ||
+                descLower.includes('maraplus') ||
+                descLower.includes('transferencia') ||
+                descLower.includes('transf.')
+            ) {
+                return 0;
+            }
+
+            if (category === 'Pago TDC') {
+                const isSameBank = (bank.includes("BNC") && targetCard.includes("BNC")) || 
+                                   (bank.includes("Venezuela") && targetCard.includes("Venezuela"));
+                return isSameBank ? 0 : Number((val * 0.003).toFixed(2));
+            }
+
+            if (val < 5000) {
+                return 14.00;
+            }
+            return Number((val * 0.003).toFixed(2));
+        }
+
+        function onManualCommissionInput() {
+            manualCommissionOverride = true;
+        }
+
+        function autoCalculateRules() {
+            const amount = parseFloat(document.getElementById('amountInput').value) || 0;
+            const type = document.getElementById('typeInput').value;
+            const channel = document.getElementById('channelInput').value;
+            const bank = document.getElementById('bankInput').value;
+            const category = document.getElementById('categoryInput').value;
+            const targetCard = document.getElementById('targetCardInput').value;
+            const description = document.getElementById('descriptionInput').value;
+            const commissionInput = document.getElementById('commissionInput');
+            const isExempt = document.getElementById('exemptCommission').checked;
+
+            if (isExempt) {
+                manualCommissionOverride = false;
+                commissionInput.value = "0.00";
+                return;
+            }
+
+            if (manualCommissionOverride) return;
+
+            const calculated = computeCommissionByRules({ amount, type, channel, bank, category, targetCard, description, isExempt });
+            commissionInput.value = calculated.toFixed(2);
+        }
+
+        function updateUsdSummary() {
+            const base = parseFloat(document.getElementById('baseCountUsd').value) || 0;
+            const extra = parseFloat(document.getElementById('extraCountUsd').value) || 0;
+            
+            let totalUsd = base + extra;
+            transactions.forEach(t => {
+                if (t.bank === 'Caja USD' && t.type === 'ingreso' && t.date >= '2026-12-01') {
+                    totalUsd += t.amount;
+                } else if (t.category === 'Gasto en Dólares Efectivo' && t.date >= '2026-12-01') {
+                    totalUsd -= t.amount;
+                }
+            });
+            document.getElementById('cashUsdBalance').innerText = `$${formatUSD(totalUsd)}`;
+        }
+
+        async function fetchFromSheets() {
+            showSyncStatus("⏳ Sincronizando con Google Sheets...");
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+            try {
+                const response = await fetch(APPS_SCRIPT_URL, { signal: controller.signal });
+                if (!response.ok) {
+                    throw new Error("HTTP " + response.status + " al consultar Google Apps Script");
+                }
+
+                const data = await response.json();
+                if (!Array.isArray(data)) {
+                    throw new Error("La respuesta de Google Apps Script no es un arreglo válido");
+                }
+
+                const cloudTransactions = data.map((item, index) => {
+                    let parsedAmount = 0;
+                    if (typeof item.amount === 'number') {
+                        parsedAmount = item.amount;
+                    } else if (typeof item.amount === 'string') {
+                        parsedAmount = parseFloat(item.amount.replace(/\./g, '').replace(',', '.')) || 0;
+                    }
+
+                    let rawBank = item.bank || 'Banco de Venezuela';
+                    const bankLower = rawBank.toLowerCase();
+                    if (bankLower.includes('venezuela') && !bankLower.includes('tdc')) rawBank = 'Banco de Venezuela';
+                    if (bankLower.includes('banesco') && !bankLower.includes('tdc')) rawBank = 'Banesco';
+
+                    let cat = item.category || 'Otros Gastos / Varios';
+                    const catLower = cat.toLowerCase();
+                    if (catLower.trim().includes('interes') || catLower.trim().includes('interés')) {
+                        cat = 'Ingresos por Intereses';
+                    } else if (catLower.includes('comision') || catLower.includes('comisión')) {
+                        cat = 'Comisiones Bancarias';
+                    }
+
+                    let desc = item.description || '';
+                    let type = item.type ? String(item.type).toLowerCase() : 'egreso';
+                    let uniqueId = item.id ? String(item.id) : ('cloud_' + index + '_' + Math.random().toString(36).substr(2, 9));
+
+                    return {
+                        id: uniqueId,
+                        date: item.date ? String(item.date).substring(0, 10) : new Date().toISOString().split('T')[0],
+                        type: type,
+                        amount: Math.abs(parsedAmount),
+                        bank: rawBank,
+                        category: cat,
+                        description: desc
+                    };
+                });
+
+                const validCloud = cloudTransactions.filter(t => {
+                    if (!t.amount || t.amount <= 0) return false;
+                    const desc = (t.description || '').toLowerCase();
+                    const cat = (t.category || '').toLowerCase();
+                    if (desc.includes('anulación') || desc.includes('anulacion') || desc.includes('reverso') || cat.includes('reverso')) {
+                        return false;
+                    }
+                    if (cat.includes('comision') && desc.includes('maraplus')) {
+                        return false;
+                    }
+                    return true;
+                });
+
+                transactions = [...initialBalancesOctober, ...validCloud];
+                try {
+                    localStorage.setItem("control_financiero_backup_tx", JSON.stringify(validCloud));
+                } catch (storageErr) {
+                    console.warn("No se pudo guardar caché local:", storageErr);
+                }
+
+                showSyncStatus("✅ Sincronizado exitosamente con Google Sheets");
+                setTimeout(hideSyncStatus, 3000);
+            } catch (err) {
+                console.error("Fallo al sincronizar con Google Sheets:", err);
+                try {
+                    const cachedRaw = localStorage.getItem("control_financiero_backup_tx");
+                    if (cachedRaw) {
+                        const cachedTx = JSON.parse(cachedRaw);
+                        if (Array.isArray(cachedTx) && cachedTx.length > 0) {
+                            transactions = [...initialBalancesOctober, ...cachedTx];
+                        }
+                    }
+                } catch (cacheErr) {
+                    console.warn("No se pudo leer respaldo local:", cacheErr);
+                }
+
+                const isNetworkOrTimeout = err?.name === "AbortError" || err instanceof TypeError;
+                if (isNetworkOrTimeout) {
+                    showSyncStatus("⚠️ Conexión lenta o sin red. Usando respaldo local.", true);
+                } else {
+                    showSyncStatus("⚠️ Error al procesar datos de Sheets. Usando respaldo local.", true);
+                }
+                setTimeout(hideSyncStatus, 4000);
+            } finally {
+                clearTimeout(timeoutId);
+            }
+            updateDashboard();
+        }
+
+        async function addTransaction(e) {
+            e.preventDefault();
+            autoCalculateRules();
+
+            const date = document.getElementById('dateInput').value;
+            const isDollar = document.getElementById('isDollarPurchase').checked;
+
+            let type = document.getElementById('typeInput').value;
+            let amount = parseFloat(document.getElementById('amountInput').value);
+            let commission = parseFloat(document.getElementById('commissionInput').value) || 0;
+            const bank = document.getElementById('bankInput').value;
+            let category = document.getElementById('categoryInput').value;
+            let description = document.getElementById('descriptionInput').value;
+            const targetCard = document.getElementById('targetCardInput').value;
+            const channel = document.getElementById('channelInput').value;
+            const isExempt = document.getElementById('exemptCommission').checked;
+            const usdAmountVal = isDollar ? (parseFloat(document.getElementById('usdAmount').value) || 0) : 0;
+
+            if (!date || isNaN(amount) || amount <= 0) return;
+
+            if (isDollar) {
+                const usd = document.getElementById('usdAmount').value;
+                const rate = document.getElementById('usdRate').value;
+                const provider = document.getElementById('usdProvider').value;
+                description = `Compra de $${usd} USD a tasa ${rate} a ${provider}`;
+            }
+
+            const baseId = generateUniqueId();
+            const finalDesc = category === 'Pago TDC' ? `Pago a ${targetCard} desde ${bank} (${description})` : description;
+            const activeCommission = (!isExempt && type === 'egreso' && commission > 0) ? Number(commission.toFixed(2)) : 0;
+
+            const newTx = {
+                id: baseId,
+                date,
+                type,
+                amount: amount,
+                usdAmount: usdAmountVal,
+                commission: activeCommission,
+                currency: bank === 'Caja USD' ? 'USD' : 'Bs',
+                bank,
+                category,
+                description: finalDesc
+            };
+
+            const batchToSend = [newTx];
+            transactions.push(newTx);
+
+            if (category === 'Pago TDC' && type === 'egreso') {
+                const tdcTx = {
+                    id: baseId + '_tdc',
+                    date,
+                    type: 'ingreso',
+                    amount: amount,
+                    bank: targetCard,
+                    category: 'Pago TDC',
+                    description: `Abono recibido desde ${bank} (${description})`
+                };
+                transactions.push(tdcTx);
+                batchToSend.push(tdcTx);
+            }
+
+            if (activeCommission > 0) {
+                const commTx = {
+                    id: baseId + '_comm',
+                    date,
+                    type: 'egreso',
+                    amount: activeCommission,
+                    bank,
+                    category: 'Comisiones Bancarias',
+                    description: `Comisión ${channel} por Bs. ${formatVES(amount)} (${finalDesc})`
+                };
+                transactions.push(commTx);
+                batchToSend.push(commTx);
+            }
+
+            if (isDollar && usdAmountVal > 0 && date >= '2026-12-01') {
+                const usdTx = {
+                    id: baseId + '_usd',
+                    date,
+                    type: 'ingreso',
+                    amount: usdAmountVal,
+                    bank: 'Caja USD',
+                    category: 'Compra Dólares Efectivo',
+                    description: `Entrada en efectivo por compra (${finalDesc})`
+                };
+                transactions.push(usdTx);
+                batchToSend.push(usdTx);
+            }
+
+            try {
+                for (const item of batchToSend) {
+                    await fetch(APPS_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(item)
+                    });
+                }
+            } catch (err) {
+                console.error("Error guardando transacción en Sheets:", err);
+            }
+
+            manualCommissionOverride = false;
+            document.getElementById('transactionForm').reset();
+            document.getElementById('isDollarPurchase').checked = false;
+            document.getElementById('commissionInput').value = "0.00";
+            toggleDollarPurchaseFields();
+            toggleTargetCardField();
+            setDefaultDate();
+            updateDashboard();
+        }
+
+        async function reverseTransaction(id) {
+            const txToReverse = transactions.find(t => t.id === id);
+            if (!txToReverse) return;
+
+            if (!confirm(`⚠️ ¿Deseas eliminar permanentemente la transacción de ${txToReverse.bank} por ${txToReverse.bank === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(txToReverse.amount)} (${txToReverse.description}) de la pantalla y de Google Sheets?`)) {
+                return;
+            }
+
+            transactions = transactions.filter(t => t.id !== id);
+            updateDashboard();
+
+            try {
+                await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'delete', id: id })
+                });
+                alert("✅ Transacción eliminada exitosamente.");
+            } catch (err) {
+                console.error("Error al eliminar en Google Sheets:", err);
+                alert("⚠️ Eliminado localmente. Si vuelve a aparecer al sincronizar, recuerda borrar la fila en tu hoja de Google Sheets.");
+            }
+        }
+
+        async function fetchBCVRate() {
+            const rateDisplay = document.getElementById('bcvRate');
+            rateDisplay.innerText = "Consultando...";
+            try {
+                const response = await fetch('https://ve.dolarapi.com/v1/dolares/oficial');
+                const data = await response.json();
+                if (data && (data.promedio || data.price)) {
+                    currentBcvRate = data.promedio || data.price;
+                    rateDisplay.innerText = formatVES(currentBcvRate);
+                } else {
+                    throw new Error("Estructura no válida");
+                }
+            } catch (err) {
+                rateDisplay.innerText = formatVES(currentBcvRate);
+            }
+            updateDashboard();
+        }
+
+        function setDefaultDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateInput').value = today;
+            document.getElementById('reportStartDate').value = "2026-12-01";
+            document.getElementById('reportEndDate').value = today;
+            onReportTypeChange();
+        }
+
+        function showSyncStatus(msg, isError = false) {
+            const statusEl = document.getElementById('syncStatus');
+            statusEl.classList.remove('hidden', 'bg-blue-900/40', 'border-blue-700', 'text-blue-200', 'bg-rose-900/40', 'border-rose-700', 'text-rose-200');
+            statusEl.classList.add(isError ? 'bg-rose-900/40' : 'bg-blue-900/40', isError ? 'border-rose-700' : 'border-blue-700', isError ? 'text-rose-200' : 'text-blue-200');
+            statusEl.innerHTML = msg;
+        }
+
+        function hideSyncStatus() {
+            document.getElementById('syncStatus').classList.add('hidden');
+        }
+
+        function populateCommissionBankSelect() {
+            const commSelect = document.getElementById('commissionBankSelect');
+            if (!commSelect) return;
+            const prevVal = commSelect.value;
+            commSelect.innerHTML = '<option value="ALL">Todos los Bancos / Cuentas</option>';
+
+            const dynamicBanks = [...new Set(transactions.map(t => t.bank).filter(Boolean))];
+            const orderedBanks = [...new Set([...ALL_ACCOUNTS, ...dynamicBanks])].filter(b => b !== 'Caja USD');
+
+            orderedBanks.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.innerText = b;
+                commSelect.appendChild(opt);
+            });
+
+            if (prevVal && [...commSelect.options].some(o => o.value === prevVal)) {
+                commSelect.value = prevVal;
+            }
+        }
+
+        function onReportSubSelectChange() {
+            const reportType = document.getElementById('reportTypeSelect').value;
+            const subSelect = document.getElementById('reportSubSelect').value;
+            const commContainer = document.getElementById('commissionBankFilterContainer');
+
+            if (reportType === 'categoria_especifica' && subSelect === 'Comisiones Bancarias') {
+                populateCommissionBankSelect();
+                commContainer.style.display = 'block';
+            } else {
+                commContainer.style.display = 'none';
+            }
+        }
+
+        function onReportTypeChange() {
+            const reportType = document.getElementById('reportTypeSelect').value;
+            const container = document.getElementById('subFilterContainer');
+            const label = document.getElementById('subFilterLabel');
+            const select = document.getElementById('reportSubSelect');
+            select.innerHTML = '';
+
+            if (reportType === 'banco_especifico') {
+                container.style.display = 'block';
+                label.innerText = "Seleccionar Banco / TDC / Caja";
+                ALL_ACCOUNTS.forEach(b => {
+                    const opt = document.createElement('option');
+                    opt.value = b;
+                    opt.innerText = b;
+                    select.appendChild(opt);
+                });
+            } else if (reportType === 'categoria_especifica') {
+                container.style.display = 'block';
+                label.innerText = "Seleccionar Categoría Real";
+                const cats = [...new Set([...transactions.map(t => t.category), 'Comisiones Bancarias'])].filter(c => c && c !== 'Saldo Inicial' && c !== 'Reverso / Anulación').sort();
+                cats.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c;
+                    opt.innerText = c;
+                    select.appendChild(opt);
+                });
+            } else {
+                container.style.display = 'none';
+            }
+            onReportSubSelectChange();
+        }
+
+        function getReconciledRuleCommissionsForBank(bankName, startDate = '2026-11-01', endDate = '2026-11-30') {
+            if (!bankName) return [];
+            const bankItems = RECONCILED_RULE_COMMISSIONS_BY_BANK[bankName] || [];
+            return bankItems.filter(rc =>
+                rc.date >= startDate &&
+                rc.date <= endDate
+            );
+        }
+
+        function getBankClosingBalanceBeforeDec(bankName) {
+            const bankTx = transactions.filter(t => t.bank && t.bank.toLowerCase() === bankName.toLowerCase() && (t.amount || 0) > 0);
+            const priorToDec = bankTx.filter(t => t.date <= '2026-11-30');
+
+            const netFromTx = priorToDec.filter(t => t.type === 'ingreso').reduce((a, b) => a + b.amount, 0)
+                            - priorToDec.filter(t => t.type === 'egreso').reduce((a, b) => a + b.amount, 0);
+
+            const novRuleComms = getReconciledRuleCommissionsForBank(bankName, '2026-11-01', '2026-11-30')
+                .reduce((a, r) => a + r.amount, 0);
+
+            return netFromTx - novRuleComms;
+        }
+
+        function updateDashboard() {
+            renderBankBalances();
+            renderCreditCards();
+            renderTransactionHistory();
+            updateUsdSummary();
+            populateCommissionBankSelect();
+        }
+
+        function renderBankBalances() {
+            const tableBody = document.getElementById('bankBalancesTable');
+            tableBody.innerHTML = '';
+
+            let totalAllBanksBs = 0;
+
+            REAL_BANKS.forEach(bank => {
+                const openingBalanceDec = getBankClosingBalanceBeforeDec(bank);
+
+                const decTx = transactions.filter(t =>
+                    t.bank &&
+                    t.bank.toLowerCase() === bank.toLowerCase() &&
+                    t.date >= '2026-12-01' &&
+                    t.category !== 'Saldo Inicial' &&
+                    (t.amount || 0) > 0
+                );
+
+                const transCtaIngreso = decTx.filter(t => t.category === 'trans/cta' && t.type === 'ingreso').reduce((acc, t) => acc + t.amount, 0);
+                const transCtaEgreso = decTx.filter(t => t.category === 'trans/cta' && t.type === 'egreso').reduce((acc, t) => acc + t.amount, 0);
+                const transCtaNeto = transCtaIngreso - transCtaEgreso;
+
+                const ingresos = decTx.filter(t => t.type === 'ingreso' && t.category !== 'trans/cta').reduce((acc, t) => acc + t.amount, 0);
+                const egresos = decTx.filter(t => t.type === 'egreso' && t.category !== 'Comisiones Bancarias' && t.category !== 'trans/cta').reduce((acc, t) => acc + t.amount, 0);
+                const comisiones = decTx.filter(t => t.type === 'egreso' && t.category === 'Comisiones Bancarias').reduce((acc, t) => acc + t.amount, 0);
+
+                const balance = openingBalanceDec + transCtaNeto + ingresos - egresos - comisiones;
+                totalAllBanksBs += balance;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-2 md:p-3 font-medium text-slate-200">${bank}</td>
+                    <td class="p-2 md:p-3 text-right text-slate-300">Bs. ${formatVES(openingBalanceDec)}</td>
+                    <td class="p-2 md:p-3 text-right ${transCtaNeto >= 0 ? 'text-purple-300' : 'text-rose-300'}">Bs. ${formatVES(transCtaNeto)}</td>
+                    <td class="p-2 md:p-3 text-right text-emerald-400">Bs. ${formatVES(ingresos)}</td>
+                    <td class="p-2 md:p-3 text-right text-rose-400">Bs. ${formatVES(egresos)}</td>
+                    <td class="p-2 md:p-3 text-right text-amber-300 font-bold">Bs. ${formatVES(comisiones)}</td>
+                    <td class="p-2 md:p-3 text-right font-bold ${balance >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                        Bs. ${formatVES(balance)}
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            const equivalentUSD = currentBcvRate > 0 ? (totalAllBanksBs / currentBcvRate) : 0;
+            const now = new Date();
+            const days = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+            const dayName = days[now.getDay()];
+            const formattedDate = `${dayName} ${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth()+1).padStart(2, '0')}-${now.getFullYear()}`;
+
+            const summaryBox = document.getElementById('specialTotalSummary');
+            summaryBox.innerHTML = `
+                📌 <strong>Resumen General (Diciembre):</strong> Para el día <span class="capitalize font-bold text-amber-300">${formattedDate}</span>, 
+                la disponibilidad en cuentas líquidas es de <strong class="text-white">Bs. ${formatVES(totalAllBanksBs)}</strong> 
+                (<strong class="text-white">$${formatUSD(equivalentUSD)} USD</strong> a tasa BCV de <strong>${formatVES(currentBcvRate)} Bs.</strong>).
+            `;
+        }
+
+        function renderCreditCards() {
+            const tableBody = document.getElementById('creditCardsTable');
+            tableBody.innerHTML = '';
+
+            let totalLimit = 0;
+            let totalAvailable = 0;
+
+            CREDIT_CARDS_CONFIG.forEach(cardObj => {
+                const tdc = cardObj.name;
+                const limit = cardObj.limit;
+                totalLimit += limit;
+
+                const tdcTx = transactions.filter(t => t.bank && t.bank.toLowerCase() === tdc.toLowerCase());
+                const priorToDec = tdcTx.filter(t => t.date <= '2026-11-30');
+                let openingTdc = priorToDec.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0) - priorToDec.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
+
+                const decTdc = tdcTx.filter(t => t.date >= '2026-12-01' && t.category !== 'Saldo Inicial');
+                const pagos = decTdc.filter(t => t.type === 'ingreso').reduce((acc, t) => acc + t.amount, 0);
+                const consumos = decTdc.filter(t => t.type === 'egreso').reduce((acc, t) => acc + t.amount, 0);
+                
+                let currentAvailable = openingTdc + pagos - consumos;
+                
+                let isSobregiro = false;
+                if (tdc === 'TDC BNC' && currentAvailable > limit) {
+                    isSobregiro = true;
+                }
+
+                totalAvailable += currentAvailable;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-2 md:p-3 font-medium text-amber-300">
+                        ${tdc} ${isSobregiro ? '<span class="text-[10px] bg-rose-900 text-rose-200 px-1.5 py-0.5 rounded ml-1">Sobregiro</span>' : ''}
+                    </td>
+                    <td class="p-2 md:p-3 text-right text-slate-300">Bs. ${formatVES(limit)}</td>
+                    <td class="p-2 md:p-3 text-right text-emerald-400">+ Bs. ${formatVES(pagos)}</td>
+                    <td class="p-2 md:p-3 text-right text-rose-400">- Bs. ${formatVES(consumos)}</td>
+                    <td class="p-2 md:p-3 text-right font-bold ${currentAvailable >= 0 ? 'text-amber-400' : 'text-rose-400'}">
+                        Bs. ${formatVES(currentAvailable)}
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            document.getElementById('tdcTotalSummary').innerHTML = `
+                💳 <strong>Límite Consolidado:</strong> Bs. ${formatVES(totalLimit)} | 
+                Disponible Actual: <strong class="text-white">Bs. ${formatVES(totalAvailable)}</strong>
+            `;
+        }
+
+        function formatDateToDDMMYYYY(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            return dateStr;
+        }
+
+        function generateReport() {
+            const reportType = document.getElementById('reportTypeSelect').value;
+            const subSelect = document.getElementById('reportSubSelect').value;
+            const commBankFilter = document.getElementById('commissionBankSelect') ? document.getElementById('commissionBankSelect').value : 'ALL';
+            const startDate = document.getElementById('reportStartDate').value;
+            const endDate = document.getElementById('reportEndDate').value;
+            const outputArea = document.getElementById('reportOutputArea');
+
+            if (!startDate || !endDate) {
+                alert("Por favor seleccione fecha inicial y fecha final.");
+                return;
+            }
+
+            const filteredTx = transactions.filter(t => t.date >= startDate && t.date <= endDate && (t.amount || 0) > 0);
+            const formattedStartDate = formatDateToDDMMYYYY(startDate);
+            const formattedEndDate = formatDateToDDMMYYYY(endDate);
+
+            const titleText =
+                reportType === 'banco_especifico' ? 'Banco / TDC / Caja: ' + subSelect :
+                reportType === 'categoria_especifica'
+                    ? ('Categoría: ' + subSelect + (subSelect === 'Comisiones Bancarias' && commBankFilter !== 'ALL' ? ' | Banco: ' + commBankFilter : '')) :
+                reportType === 'categorias' ? 'Reporte General por Categorías' :
+                reportType === 'bancos' ? 'Resumen y Auditoría de Todos los Bancos' :
+                'Historial Completo de Transacciones';
+
+            let html = `
+                <div class="p-4 bg-slate-900 rounded-xl border border-slate-700 space-y-4">
+                    <div class="border-b border-slate-700 pb-2 flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="font-bold text-amber-300 text-base uppercase">
+                            Reporte: ${titleText}
+                        </h3>
+                        <span class="text-xs text-slate-400">Desde: ${formattedStartDate} Hasta: ${formattedEndDate}</span>
+                    </div>
+            `;
+
+            if (reportType === 'banco_especifico') {
+                const bankAll = transactions.filter(t => t.bank && t.bank.toLowerCase() === subSelect.toLowerCase() && (t.amount || 0) > 0);
+                
+                let openingBalance = 0;
+                if (subSelect !== 'Caja USD') {
+                    const priorTx = bankAll.filter(t => t.date < startDate || (t.date === startDate && t.category === 'Saldo Inicial'));
+                    const priorNet = priorTx.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0) - priorTx.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
+                    const priorRuleComm = (startDate > '2026-11-01')
+                        ? getReconciledRuleCommissionsForBank(subSelect, '2026-11-01', startDate < '2026-12-01' ? startDate : '2026-11-30').reduce((a,b)=>a+b.amount,0)
+                        : 0;
+                    openingBalance = priorNet - priorRuleComm;
+                }
+
+                const rangeTx = bankAll.filter(t => t.date >= startDate && t.date <= endDate && t.category !== 'Saldo Inicial').sort((a,b)=>new Date(b.date) - new Date(a.date));
+
+                const transCtaIngreso = rangeTx.filter(t => t.type === 'ingreso' && t.category === 'trans/cta').reduce((a,b)=>a+b.amount,0);
+                const ingresosOrdinarios = rangeTx.filter(t => t.type === 'ingreso' && t.category !== 'trans/cta').reduce((a,b)=>a+b.amount,0);
+                const subTotalIngresos = openingBalance + transCtaIngreso + ingresosOrdinarios;
+
+                const pagoTdcEgr = rangeTx.filter(t => t.type === 'egreso' && t.category === 'Pago TDC').reduce((a,b)=>a+b.amount,0);
+                const transOpEgr = rangeTx.filter(t => t.type === 'egreso' && (['Transferencia entre Cuentas Propias', 'trans/cta', 'Mesada Zoe (Mercantil)', 'Mesada Amy (Mercantil)', 'Efectivo Bs Bono', 'Retiro Efectivo Bs', 'Avance Efectivo TDC'].includes(t.category))).reduce((a,b)=>a+b.amount,0);
+                
+                const vehiculoCategories = ['Gasolina', 'Mantenimiento Renault', 'Póliza / RCV / Multa / Licencia'];
+                const vehiculoEgr = rangeTx.filter(t => t.type === 'egreso' && vehiculoCategories.includes(t.category)).reduce((a,b)=>a+b.amount,0);
+                
+                const telecomEgr = rangeTx.filter(t => t.type === 'egreso' && t.category.startsWith('Telecom')).reduce((a,b)=>a+b.amount,0);
+                
+                const recordedComm = rangeTx.filter(t => t.type === 'egreso' && t.category === 'Comisiones Bancarias').reduce((a,b)=>a+b.amount,0);
+                const ruleCommList = getReconciledRuleCommissionsForBank(subSelect, startDate, endDate);
+                const ruleCommTotal = ruleCommList.reduce((a,b)=>a+b.amount,0);
+                const comisionesBancarias = recordedComm + ruleCommTotal;
+                
+                const generalGastosEgr = rangeTx.filter(t => t.type === 'egreso' && t.category !== 'Pago TDC' && !['Transferencia entre Cuentas Propias', 'trans/cta', 'Mesada Zoe (Mercantil)', 'Mesada Amy (Mercantil)', 'Efectivo Bs Bono', 'Retiro Efectivo Bs', 'Avance Efectivo TDC'].includes(t.category) && !vehiculoCategories.includes(t.category) && !t.category.startsWith('Telecom') && t.category !== 'Comisiones Bancarias').reduce((a,b)=>a+b.amount,0);
+
+                const subTotalEgresos = pagoTdcEgr + transOpEgr + vehiculoEgr + telecomEgr + generalGastosEgr + comisionesBancarias;
+                const closingBalance = subTotalIngresos - subTotalEgresos;
+
+                html += `
+                    <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2 mb-4 text-xs md:text-sm">
+                        <div class="flex justify-between py-1 border-b border-slate-700"><span class="text-slate-300 font-medium">Saldo Inicial (${formattedStartDate})</span><strong class="text-slate-100">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(openingBalance)}</strong></div>
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-purple-300">+ trans/cta (Traspasos Propios)</span><strong class="text-purple-300">Bs. ${formatVES(transCtaIngreso)}</strong></div>
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-emerald-400">+ Ingresos Ordinarios / Cobros</span><strong class="text-emerald-400">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(ingresosOrdinarios)}</strong></div>
+                        <div class="flex justify-between py-1 border-b-2 border-slate-600 font-bold bg-slate-900/40 px-2 rounded"><span class="text-emerald-300">= Sub Total Ingresos & Entradas</span><span class="text-emerald-300">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(subTotalIngresos)}</span></div>
+
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-rose-400">- Pago Tarjeta de Crédito</span><strong class="text-rose-400">Bs. ${formatVES(pagoTdcEgr)}</strong></div>
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-rose-400">- Trans / Operaciones</span><strong class="text-rose-400">Bs. ${formatVES(transOpEgr)}</strong></div>
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-rose-400">- Vehículo</span><strong class="text-rose-400">Bs. ${formatVES(vehiculoEgr)}</strong></div>
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-rose-400">- Telecomunicaciones e Internet</span><strong class="text-rose-400">Bs. ${formatVES(telecomEgr)}</strong></div>
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-rose-400">- Egresos / Gastos Generales</span><strong class="text-rose-400">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(generalGastosEgr)}</strong></div>
+                        <div class="flex justify-between py-1 border-b border-slate-700 pl-4"><span class="text-amber-400">- Comisiones Bancarias</span><strong class="text-amber-400">Bs. ${formatVES(comisionesBancarias)}</strong></div>
+                        <div class="flex justify-between py-1 border-b-2 border-slate-600 font-bold bg-slate-900/40 px-2 rounded"><span class="text-rose-300">= Sub Total Egresos & Salidas</span><span class="text-rose-300">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(subTotalEgresos)}</span></div>
+
+                        <div class="flex justify-between py-2 text-base font-extrabold bg-amber-950/40 border border-amber-500/50 px-3 rounded-lg"><span class="text-amber-300">= Saldo Final al ${formattedEndDate}</span><span class="text-amber-300">${subSelect === 'Caja USD' ? '$' : 'Bs. '} ${formatVES(closingBalance)}</span></div>
+                    </div>
+
+                    <div class="overflow-x-auto max-h-[500px]">
+                        <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse">
+                            <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
+                                <tr>
+                                    <th class="p-3 border border-slate-700">Fecha</th>
+                                    <th class="p-3 border border-slate-700">Categoría</th>
+                                    <th class="p-3 border border-slate-700">Descripción</th>
+                                    <th class="p-3 text-right border border-slate-700">Ingreso (+)</th>
+                                    <th class="p-3 text-right border border-slate-700">Egreso (-)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                `;
+
+                const combinedBankRows = [
+                    ...rangeTx.map(t => ({ ...t })),
+                    ...ruleCommList.map(rc => ({
+                        id: rc.id,
+                        date: rc.date,
+                        type: 'egreso',
+                        amount: rc.amount,
+                        bank: rc.bank,
+                        category: rc.category,
+                        description: rc.description
+                    }))
+                ].sort((a,b)=>new Date(b.date) - new Date(a.date));
+
+                if (combinedBankRows.length === 0) {
+                    html += `<tr><td colspan="5" class="p-4 text-center text-slate-400">No hay movimientos registrados en este rango de fechas.</td></tr>`;
+                } else {
+                    combinedBankRows.forEach(t => {
+                        const isIngreso = t.type === 'ingreso';
+                        const amount = t.amount;
+                        const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
+
+                        html += `
+                            <tr>
+                                <td class="p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
+                                <td class="p-3 border border-slate-700 font-bold ${t.category === 'trans/cta' ? 'text-purple-400' : 'text-amber-300'}">${t.category}</td>
+                                <td class="p-3 border border-slate-700 text-slate-300">${t.description}</td>
+                                <td class="p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                                <td class="p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                            </tr>
+                        `;
+                    });
+                }
+                html += `</tbody></table></div>`;
+
+            } else if (reportType === 'categoria_especifica') {
+                const isCommCategory = subSelect.toLowerCase().trim() === 'comisiones bancarias';
+                let catTx = filteredTx.filter(t => t.category && t.category.toLowerCase().trim() === subSelect.toLowerCase().trim() && t.category !== 'Saldo Inicial' && t.category !== 'Reverso / Anulación');
+
+                if (isCommCategory && commBankFilter !== 'ALL') {
+                    catTx = catTx.filter(t => t.bank && t.bank.toLowerCase() === commBankFilter.toLowerCase());
+                }
+
+                let extraRuleRows = [];
+                if (isCommCategory) {
+                    extraRuleRows = RECONCILED_RULE_COMMISSIONS.filter(rc =>
+                        rc.date >= startDate &&
+                        rc.date <= endDate &&
+                        (commBankFilter === 'ALL' || rc.bank.toLowerCase() === commBankFilter.toLowerCase())
+                    ).map(rc => ({
+                        id: rc.id,
+                        date: rc.date,
+                        type: 'egreso',
+                        amount: rc.amount,
+                        bank: rc.bank,
+                        category: rc.category,
+                        description: rc.description
+                    }));
+                }
+
+                const mergedRows = [...catTx, ...extraRuleRows].sort((a,b) => new Date(b.date) - new Date(a.date));
+                const totalIng = mergedRows.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0);
+                const totalEgr = mergedRows.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
+
+                html += `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-800 p-4 rounded-xl text-center mb-4 border border-slate-700">
+                        <div><span class="text-xs text-slate-400 block uppercase">Total Ingresos</span><strong class="text-emerald-400">Bs. ${formatVES(totalIng)}</strong></div>
+                        <div><span class="text-xs text-slate-400 block uppercase">Total Egresos</span><strong class="text-rose-400">Bs. ${formatVES(totalEgr)}</strong></div>
+                    </div>
+                    <div class="overflow-x-auto max-h-[600px]">
+                        <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse">
+                            <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
+                                <tr>
+                                    <th class="p-3 border border-slate-700">Fecha</th>
+                                    <th class="p-3 border border-slate-700">Banco / Cuenta</th>
+                                    <th class="p-3 border border-slate-700">Descripción</th>
+                                    <th class="p-3 text-right border border-slate-700">Ingreso (+)</th>
+                                    <th class="p-3 text-right border border-slate-700">Egreso (-)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                `;
+                if (mergedRows.length === 0) {
+                    html += `<tr><td colspan="5" class="p-4 text-center text-slate-400">No se encontraron movimientos para "${subSelect}"${isCommCategory && commBankFilter !== 'ALL' ? ' en ' + commBankFilter : ''} en las fechas seleccionadas.</td></tr>`;
+                } else {
+                    mergedRows.forEach(t => {
+                        const isIngreso = t.type === 'ingreso';
+                        const amount = t.amount;
+                        const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
+                        html += `
+                            <tr>
+                                <td class="p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
+                                <td class="p-3 border border-slate-700 text-slate-200 font-medium">${t.bank}</td>
+                                <td class="p-3 border border-slate-700 text-slate-300">${t.description}</td>
+                                <td class="p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                                <td class="p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                            </tr>
+                        `;
+                    });
+                }
+                html += `</tbody></table></div>`;
+
+            } else if (reportType === 'categorias') {
+                let catSummary = {};
+                filteredTx.forEach(t => {
+                    if (t.category === 'Saldo Inicial' || t.category === 'Reverso / Anulación' || t.bank === 'Caja USD') return;
+                    if (!catSummary[t.category]) catSummary[t.category] = { ingresos: 0, egresos: 0 };
+                    if (t.type === 'ingreso') catSummary[t.category].ingresos += t.amount;
+                    else catSummary[t.category].egresos += t.amount;
+                });
+
+                RECONCILED_RULE_COMMISSIONS.filter(rc => rc.date >= startDate && rc.date <= endDate).forEach(rc => {
+                    if (!catSummary['Comisiones Bancarias']) catSummary['Comisiones Bancarias'] = { ingresos: 0, egresos: 0 };
+                    catSummary['Comisiones Bancarias'].egresos += rc.amount;
+                });
+
+                html += `
+                    <div class="overflow-x-auto max-h-[600px]">
+                        <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse">
+                            <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
+                                <tr>
+                                    <th class="p-3 border border-slate-700">Categoría</th>
+                                    <th class="p-3 text-right border border-slate-700">Total Ingresos</th>
+                                    <th class="p-3 text-right border border-slate-700">Total Egresos</th>
+                                    <th class="p-3 text-right border border-slate-700">Neto (Bs.)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                `;
+                Object.keys(catSummary).sort().forEach(c => {
+                    let item = catSummary[c];
+                    let neto = item.ingresos - item.egresos;
+                    html += `
+                        <tr>
+                            <td class="p-3 border border-slate-700 font-medium ${c === 'trans/cta' ? 'text-purple-400 font-bold' : 'text-amber-300'}">${c}</td>
+                            <td class="p-3 text-right border border-slate-700 text-emerald-400">Bs. ${formatVES(item.ingresos)}</td>
+                            <td class="p-3 text-right border border-slate-700 text-rose-400">Bs. ${formatVES(item.egresos)}</td>
+                            <td class="p-3 text-right border border-slate-700 font-bold ${neto >= 0 ? 'text-emerald-400' : 'text-rose-400'}">Bs. ${formatVES(neto)}</td>
+                        </tr>
+                    `;
+                });
+                html += `</tbody></table></div>`;
+
+            } else {
+                const allWithRules = [
+                    ...filteredTx,
+                    ...RECONCILED_RULE_COMMISSIONS.filter(rc => rc.date >= startDate && rc.date <= endDate).map(rc => ({
+                        id: rc.id,
+                        date: rc.date,
+                        type: 'egreso',
+                        amount: rc.amount,
+                        bank: rc.bank,
+                        category: rc.category,
+                        description: rc.description
+                    }))
+                ];
+                const sorted = allWithRules.sort((a,b)=>new Date(b.date) - new Date(a.date));
+                html += `
+                    <div class="overflow-x-auto max-h-[600px]">
+                        <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse">
+                            <thead class="bg-slate-800 text-xs text-slate-400 uppercase sticky top-0">
+                                <tr>
+                                    <th class="p-3 border border-slate-700">Fecha</th>
+                                    <th class="p-3 border border-slate-700">Banco / Cuenta</th>
+                                    <th class="p-3 border border-slate-700">Categoría</th>
+                                    <th class="p-3 border border-slate-700">Descripción</th>
+                                    <th class="p-3 text-right border border-slate-700">Ingreso (+)</th>
+                                    <th class="p-3 text-right border border-slate-700">Egreso (-)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                `;
+                sorted.forEach(t => {
+                    const isIngreso = t.type === 'ingreso';
+                    const amount = t.amount;
+                    const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
+                    html += `
+                        <tr>
+                            <td class="p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
+                            <td class="p-3 border border-slate-700 text-slate-200">${t.bank}</td>
+                            <td class="p-3 border border-slate-700 ${t.category === 'trans/cta' ? 'text-purple-400 font-bold' : 'text-amber-300'}">${t.category}</td>
+                            <td class="p-3 border border-slate-700 text-slate-300">${t.description}</td>
+                            <td class="p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                            <td class="p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                        </tr>
+                    `;
+                });
+                html += `</tbody></table></div>`;
+            }
+
+            html += `</div>`;
+            outputArea.innerHTML = html;
+        }
+
+        function exportReportPDF() {
+            generateReport();
+            window.print();
+        }
+
+        function renderTransactionHistory() {
+            const historyBody = document.getElementById('transactionHistoryTable');
+            historyBody.innerHTML = '';
+
+            const decTransactions = transactions.filter(t => t.date >= '2026-12-01' && t.category !== 'Saldo Inicial' && (t.amount || 0) > 0);
+            
+            const chronological = [...decTransactions].sort((a, b) => new Date(a.date) - new Date(b.date) || a.id.localeCompare(b.id));
+
+            let runningBalances = {};
+            ALL_ACCOUNTS.forEach(b => {
+                runningBalances[b] = b === 'Caja USD' ? 0 : getBankClosingBalanceBeforeDec(b);
+            });
+
+            const processedWithRunningBalance = chronological.map(t => {
+                let bankKey = t.bank;
+                let currentBal = runningBalances[bankKey] || 0;
+                if (t.type === 'ingreso') {
+                    currentBal += t.amount;
+                } else {
+                    currentBal -= t.amount;
+                }
+                runningBalances[bankKey] = currentBal;
+                return { ...t, runningBalance: currentBal };
+            });
+
+            const displaySorted = processedWithRunningBalance.reverse();
+
+            if (displaySorted.length === 0) {
+                historyBody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-slate-400">No hay transacciones registradas en diciembre todavía.</td></tr>`;
+                return;
+            }
+
+            displaySorted.forEach(t => {
+                const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="p-3 text-slate-300">${formatDateToDDMMYYYY(t.date)}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-1 rounded text-xs font-bold uppercase ${t.type === 'ingreso' ? 'bg-emerald-900/60 text-emerald-300' : 'bg-rose-900/60 text-rose-300'}">
+                            ${t.type}
+                        </span>
+                    </td>
+                    <td class="p-3 text-slate-300">${t.bank}</td>
+                    <td class="p-3 ${t.category === 'trans/cta' ? 'text-purple-400 font-bold' : 'text-amber-300/90 font-medium'}">${t.category}</td>
+                    <td class="p-3 text-slate-400">${t.description}</td>
+                    <td class="p-3 text-right font-bold ${t.type === 'ingreso' ? 'text-emerald-400' : 'text-rose-400'}">
+                        ${t.type === 'ingreso' ? '+' : '-'} ${currSymbol} ${formatVES(t.amount)}
+                    </td>
+                    <td class="p-3 text-right font-extrabold text-cyan-300">
+                        ${currSymbol} ${formatVES(t.runningBalance)}
+                    </td>
+                    <td class="p-3 text-right">
+                        <button onclick="reverseTransaction('${t.id}')" title="Anular movimiento" class="bg-rose-800 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-xs font-semibold transition">↩️ Anular</button>
+                    </td>
+                `;
+                historyBody.appendChild(tr);
+            });
+        }
+
+        window.onload = () => {
+            setDefaultDate();
+            fetchBCVRate();
+            updateDashboard();
+            fetchFromSheets();
+        };
+    </script>
 </body>
 </html>

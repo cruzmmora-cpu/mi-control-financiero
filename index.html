@@ -1117,15 +1117,40 @@
                 const limit = cardObj.limit;
                 totalLimit += limit;
 
-                const tdcTx = transactions.filter(t => t.bank && t.bank.toLowerCase() === tdc.toLowerCase());
-                const priorToDec = tdcTx.filter(t => t.date <= '2026-11-30');
-                let openingTdc = priorToDec.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0) - priorToDec.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
+                let pagos = 0;
+                let consumos = 0;
+                let intereses60 = 0;
+                let currentAvailable = 0;
 
-                const decTdc = tdcTx.filter(t => t.date >= '2026-12-01' && t.category !== 'Saldo Inicial');
-                const pagos = decTdc.filter(t => t.type === 'ingreso').reduce((acc, t) => acc + t.amount, 0);
-                const consumos = decTdc.filter(t => t.type === 'egreso').reduce((acc, t) => acc + t.amount, 0);
-                
-                let currentAvailable = openingTdc + pagos - consumos;
+                if (tdc === 'TDC BNC') {
+                    // Cuadre TDC BNC sin arrastrar el saldo inicial previo:
+                    // Pagos suman (+), consumos e intereses del 60% restan (-)
+                    const bncTx = transactions.filter(t => t.bank && t.bank.toLowerCase() === 'tdc bnc' && t.category !== 'Saldo Inicial' && (t.amount || 0) > 0);
+                    const isInterestTx = (t) => {
+                        const c = String(t.category || '').toLowerCase();
+                        const d = String(t.description || '').toLowerCase();
+                        return c.includes('interes') || c.includes('interés') || d.includes('interes') || d.includes('interés');
+                    };
+
+                    const extraPagos = bncTx.filter(t => t.type === 'ingreso' && !isInterestTx(t)).reduce((acc, t) => acc + t.amount, 0);
+                    const extraIntereses = bncTx.filter(isInterestTx).reduce((acc, t) => acc + t.amount, 0);
+                    const extraConsumos = bncTx.filter(t => t.type === 'egreso' && !isInterestTx(t)).reduce((acc, t) => acc + t.amount, 0);
+
+                    pagos = 673080.18 + extraPagos;
+                    intereses60 = 66154.73 + extraIntereses;
+                    consumos = 590557.18 + extraConsumos + intereses60;
+                    currentAvailable = pagos - consumos;
+                } else {
+                    const tdcTx = transactions.filter(t => t.bank && t.bank.toLowerCase() === tdc.toLowerCase());
+                    const priorToDec = tdcTx.filter(t => t.date <= '2026-11-30');
+                    let openingTdc = priorToDec.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0) - priorToDec.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
+
+                    const decTdc = tdcTx.filter(t => t.date >= '2026-12-01' && t.category !== 'Saldo Inicial');
+                    pagos = decTdc.filter(t => t.type === 'ingreso').reduce((acc, t) => acc + t.amount, 0);
+                    consumos = decTdc.filter(t => t.type === 'egreso').reduce((acc, t) => acc + t.amount, 0);
+                    
+                    currentAvailable = openingTdc + pagos - consumos;
+                }
                 
                 let isSobregiro = false;
                 if (tdc === 'TDC BNC' && currentAvailable > limit) {

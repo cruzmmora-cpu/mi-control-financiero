@@ -714,7 +714,7 @@
                         cat = 'Comisiones Bancarias';
                     }
 
-                    let desc = item.description || '';
+                    let desc = item.description !== undefined && item.description !== null ? String(item.description) : '';
                     let type = item.type ? String(item.type).toLowerCase() : 'egreso';
                     let uniqueId = item.id ? String(item.id) : ('cloud_' + index + '_' + Math.random().toString(36).substr(2, 9));
 
@@ -724,15 +724,15 @@
                         type: type,
                         amount: Math.abs(parsedAmount),
                         bank: rawBank,
-                        category: cat,
+                        category: String(cat),
                         description: desc
                     };
                 });
 
                 const validCloud = cloudTransactions.filter(t => {
                     if (!t.amount || t.amount <= 0) return false;
-                    const desc = (t.description || '').toLowerCase();
-                    const cat = (t.category || '').toLowerCase();
+                    const desc = String(t.description || '').toLowerCase();
+                    const cat = String(t.category || '').toLowerCase();
                     if (desc.includes('anulación') || desc.includes('anulacion') || desc.includes('reverso') || cat.includes('reverso')) {
                         return false;
                     }

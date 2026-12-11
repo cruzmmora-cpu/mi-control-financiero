@@ -643,10 +643,17 @@
         async function fetchFromSheets() {
             showSyncStatus("⏳ Sincronizando con Google Sheets...");
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000);
+            const timeoutId = setTimeout(() => controller.abort(), 25000);
 
             try {
-                const response = await fetch(APPS_SCRIPT_URL, { signal: controller.signal });
+                const sep = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+                const syncUrl = `${APPS_SCRIPT_URL}${sep}_ts=${Date.now()}`;
+                const response = await fetch(syncUrl, {
+                    method: 'GET',
+                    redirect: 'follow',
+                    cache: 'no-store',
+                    signal: controller.signal
+                });
                 if (!response.ok) {
                     throw new Error("HTTP " + response.status + " al consultar Google Apps Script");
                 }
@@ -1127,6 +1134,15 @@
             return dateStr;
         }
 
+        function formatDateToDDMM(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}-${parts[1]}`;
+            }
+            return dateStr;
+        }
+
         function generateReport() {
             const reportType = document.getElementById('reportTypeSelect').value;
             const subSelect = document.getElementById('reportSubSelect').value;
@@ -1226,12 +1242,13 @@
                                     <th class="p-3 border border-slate-700">Descripción</th>
                                     <th class="p-3 text-right border border-slate-700">Ingreso (+)</th>
                                     <th class="p-3 text-right border border-slate-700">Egreso (-)</th>
+                                    <th class="p-3 text-right border border-slate-700">Saldo</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800">
                 `;
 
-                const combinedBankRows = [
+                const combinedBankRowsAsc = [
                     ...rangeTx.map(t => ({ ...t })),
                     ...ruleCommList.map(rc => ({
                         id: rc.id,
@@ -1242,10 +1259,19 @@
                         category: rc.category,
                         description: rc.description
                     }))
-                ].sort((a,b)=>new Date(b.date) - new Date(a.date));
+                ].sort((a,b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+
+                let runningBankBal = openingBalance;
+                const combinedBankRowsWithBal = combinedBankRowsAsc.map(t => {
+                    const isIng = t.type === 'ingreso';
+                    runningBankBal = isIng ? (runningBankBal + t.amount) : (runningBankBal - t.amount);
+                    return { ...t, updatedBalance: runningBankBal };
+                });
+
+                const combinedBankRows = combinedBankRowsWithBal.reverse();
 
                 if (combinedBankRows.length === 0) {
-                    html += `<tr><td colspan="5" class="p-4 text-center text-slate-400">No hay movimientos registrados en este rango de fechas.</td></tr>`;
+                    html += `<tr><td colspan="6" class="p-4 text-center text-slate-400">No hay movimientos registrados en este rango de fechas.</td></tr>`;
                 } else {
                     combinedBankRows.forEach(t => {
                         const isIngreso = t.type === 'ingreso';
@@ -1254,11 +1280,12 @@
 
                         html += `
                             <tr>
-                                <td class="p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
+                                <td class="p-3 border border-slate-700">${formatDateToDDMM(t.date)}</td>
                                 <td class="p-3 border border-slate-700 font-bold ${t.category === 'trans/cta' ? 'text-purple-400' : 'text-amber-300'}">${t.category}</td>
                                 <td class="p-3 border border-slate-700 text-slate-300">${t.description}</td>
                                 <td class="p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
                                 <td class="p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                                <td class="p-3 text-right border border-slate-700 font-extrabold ${t.updatedBalance >= 0 ? 'text-cyan-300' : 'text-rose-400'}">${currSymbol} ${formatVES(t.updatedBalance)}</td>
                             </tr>
                         `;
                     });
@@ -1290,9 +1317,17 @@
                     }));
                 }
 
-                const mergedRows = [...catTx, ...extraRuleRows].sort((a,b) => new Date(b.date) - new Date(a.date));
-                const totalIng = mergedRows.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0);
-                const totalEgr = mergedRows.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
+                const mergedRowsAsc = [...catTx, ...extraRuleRows].sort((a,b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+                const totalIng = mergedRowsAsc.filter(t => t.type === 'ingreso').reduce((a,b)=>a+b.amount,0);
+                const totalEgr = mergedRowsAsc.filter(t => t.type === 'egreso').reduce((a,b)=>a+b.amount,0);
+
+                let runCatBal = 0;
+                const mergedRowsWithBal = mergedRowsAsc.map(t => {
+                    const isIng = t.type === 'ingreso';
+                    runCatBal = isIng ? (runCatBal + t.amount) : (runCatBal - t.amount);
+                    return { ...t, updatedBalance: runCatBal };
+                });
+                const mergedRows = mergedRowsWithBal.reverse();
 
                 html += `
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-800 p-4 rounded-xl text-center mb-4 border border-slate-700">
@@ -1308,12 +1343,13 @@
                                     <th class="p-3 border border-slate-700">Descripción</th>
                                     <th class="p-3 text-right border border-slate-700">Ingreso (+)</th>
                                     <th class="p-3 text-right border border-slate-700">Egreso (-)</th>
+                                    <th class="p-3 text-right border border-slate-700">Saldo</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800">
                 `;
                 if (mergedRows.length === 0) {
-                    html += `<tr><td colspan="5" class="p-4 text-center text-slate-400">No se encontraron movimientos para "${subSelect}"${isCommCategory && commBankFilter !== 'ALL' ? ' en ' + commBankFilter : ''} en las fechas seleccionadas.</td></tr>`;
+                    html += `<tr><td colspan="6" class="p-4 text-center text-slate-400">No se encontraron movimientos para "${subSelect}"${isCommCategory && commBankFilter !== 'ALL' ? ' en ' + commBankFilter : ''} en las fechas seleccionadas.</td></tr>`;
                 } else {
                     mergedRows.forEach(t => {
                         const isIngreso = t.type === 'ingreso';
@@ -1321,11 +1357,12 @@
                         const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
                         html += `
                             <tr>
-                                <td class="p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
+                                <td class="p-3 border border-slate-700">${formatDateToDDMM(t.date)}</td>
                                 <td class="p-3 border border-slate-700 text-slate-200 font-medium">${t.bank}</td>
                                 <td class="p-3 border border-slate-700 text-slate-300">${t.description}</td>
                                 <td class="p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
                                 <td class="p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                                <td class="p-3 text-right border border-slate-700 font-extrabold ${t.updatedBalance >= 0 ? 'text-cyan-300' : 'text-rose-400'}">${currSymbol} ${formatVES(t.updatedBalance)}</td>
                             </tr>
                         `;
                     });
@@ -1386,7 +1423,15 @@
                         description: rc.description
                     }))
                 ];
-                const sorted = allWithRules.sort((a,b)=>new Date(b.date) - new Date(a.date));
+                const sortedAsc = [...allWithRules].sort((a,b) => a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
+                let runAllBal = 0;
+                const sortedWithBal = sortedAsc.map(t => {
+                    const isIng = t.type === 'ingreso';
+                    runAllBal = isIng ? (runAllBal + t.amount) : (runAllBal - t.amount);
+                    return { ...t, updatedBalance: runAllBal };
+                });
+                const sorted = sortedWithBal.reverse();
+
                 html += `
                     <div class="overflow-x-auto max-h-[600px]">
                         <table class="w-full text-left text-xs md:text-sm text-slate-300 border-collapse">
@@ -1398,6 +1443,7 @@
                                     <th class="p-3 border border-slate-700">Descripción</th>
                                     <th class="p-3 text-right border border-slate-700">Ingreso (+)</th>
                                     <th class="p-3 text-right border border-slate-700">Egreso (-)</th>
+                                    <th class="p-3 text-right border border-slate-700">Saldo</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-800">
@@ -1408,12 +1454,13 @@
                     const currSymbol = t.bank === 'Caja USD' ? '$' : 'Bs.';
                     html += `
                         <tr>
-                            <td class="p-3 border border-slate-700">${formatDateToDDMMYYYY(t.date)}</td>
+                            <td class="p-3 border border-slate-700">${formatDateToDDMM(t.date)}</td>
                             <td class="p-3 border border-slate-700 text-slate-200">${t.bank}</td>
                             <td class="p-3 border border-slate-700 ${t.category === 'trans/cta' ? 'text-purple-400 font-bold' : 'text-amber-300'}">${t.category}</td>
                             <td class="p-3 border border-slate-700 text-slate-300">${t.description}</td>
                             <td class="p-3 text-right border border-slate-700 text-emerald-400 font-bold">${isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
                             <td class="p-3 text-right border border-slate-700 text-rose-400 font-bold">${!isIngreso ? currSymbol + ' ' + formatVES(amount) : '-'}</td>
+                            <td class="p-3 text-right border border-slate-700 font-extrabold ${t.updatedBalance >= 0 ? 'text-cyan-300' : 'text-rose-400'}">${currSymbol} ${formatVES(t.updatedBalance)}</td>
                         </tr>
                     `;
                 });
